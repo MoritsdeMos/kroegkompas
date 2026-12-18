@@ -139,7 +139,7 @@
     years = [now];
     try {
       const r = await fetch(`${DB}/dossier.json?shallow=true`); const j = await r.json();
-      if (j && typeof j === 'object') years = [...new Set([now, ...Object.keys(j).map(Number).filter(Boolean)])].sort((a, b) => b - a);
+      if (j && typeof j === 'object') years = [...new Set([now, ...Object.keys(j).map(Number).filter(y => y && y <= now)])].sort((a, b) => b - a);
     } catch (e) {}
     load(now);
   }
