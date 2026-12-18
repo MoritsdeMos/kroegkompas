@@ -25,7 +25,7 @@
     'Kut.. zwembandjes vergeten',
     'Boze sessie aan de bar',
     'Tettergenocide',
-    'Billie leuter',
+    'Billie leuter', "NF'je bestellen",
   ];
 
   // Hoe vaak de bijzondere scènes voorkomen (kans per keer dat ze voorbij rennen)
