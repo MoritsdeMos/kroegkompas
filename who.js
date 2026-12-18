@@ -5,7 +5,7 @@
   if (!DB) return;
   const URL_ = DB.replace(/\/$/, '') + '/kroeg';
   const PLACES = ['R.S.V. Laurentius', 'De Pui'];
-  const MAX_AGE = { onderweg: 45 * 60, er: 4 * 3600 };   // seconden
+  const MAX_AGE = { onderweg: 45 * 60, er: 6 * 3600 };   // seconden
   const HEARTBEAT = 10 * 60 * 1000;
   const TEST = /^#(test|demo|scene|uil)/.test(location.hash);
 
