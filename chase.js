@@ -1,5 +1,6 @@
 // Achtervolging op het beginscherm, in realistische stijl, op een nachtstraat.
 // Normaal: een agent rent achter drie biertjes aan. Soms moonwalkt de agent.
+// De agent draagt een skin die past bij jouw rang (skins.js).
 // Soms dragen de biertjes een rijsthoed en een witte sjaal (bar-traditie).
 // Heel soms jagen de biertjes met knuppels de agent weg, en de keer daarna
 // komen er vijf agenten met dikke wapens terug achter de biertjes aan.
@@ -257,6 +258,19 @@
   beers[1].hz = 3.6; beers[2].hz = 3.1;
   cops.forEach((c, i) => c.hz = 2.3 + i * .11);
   cops[2].heavy = true;   // één agent met een bazooka in de wraak-scène
+
+  // Agent-skin volgens jouw rang (skins.js). Onthouden, zodat hij bij opstarten meteen goed staat.
+  // Testen: #skin=0 t/m #skin=7 achter de link.
+  let skinLevel = -1;
+  function setSkin(l) {
+    l = Math.max(0, Math.min(7, l | 0));
+    if (l === skinLevel || !window.kkSkins) return;
+    skinLevel = l; cops.forEach(c => kkSkins.apply(c, defs, l));
+  }
+  const forcedSkin = (location.hash.match(/skin=(\d)/) || [])[1];
+  let savedSkin = 0; try { savedSkin = +localStorage.getItem('kkSkin') || 0; } catch (e) {}
+  setSkin(forcedSkin != null ? +forcedSkin : savedSkin);
+  window.chaseSkin = l => { if (forcedSkin != null) return; try { localStorage.setItem('kkSkin', l); } catch (e) {} setSkin(l); };
 
   // tekstballon
   const bubble = el('g', { opacity: 0 }, layerTop);
