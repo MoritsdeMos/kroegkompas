@@ -58,6 +58,8 @@
   #home.hasPosters h1{font-size:clamp(32px,9.5vw,50px);padding-top:38px}
   #home.hasPosters{gap:10px}
   .who .ava{display:none}
+  .rbw{margin-left:2px}.rbw .rbadge{vertical-align:-3px}
+  .pbadge{position:absolute;left:1px;top:0}
   .flame{font:800 12px Archivo,sans-serif;margin-left:2px;white-space:nowrap}
   .whoNav .flame{font-size:14px}
   .pflame{position:absolute;right:2px;top:1px;font:800 9px/1 Archivo,sans-serif;background:#14110f;color:#ffd35c;border-radius:999px;padding:2px 4px;box-shadow:0 2px 4px #0008;white-space:nowrap}
@@ -78,7 +80,7 @@
   function posters(i, list) {
     const box = $('posters' + i); if (!box) return;
     const withFoto = list.filter(n => typeof n === 'object' && n.foto);
-    const key = withFoto.map(n => n.name + n.foto.length + (window.rank && rank.streak ? rank.streak(n.name) : '')).join('|');
+    const key = withFoto.map(n => n.name + n.foto.length + (window.rank && rank.streak ? rank.streak(n.name) + '/' + rank.info(n.name).level : '')).join('|');
     if (box.dataset.key === key) return;
     box.dataset.key = key; box.textContent = '';
     box.hidden = !withFoto.length;
@@ -90,6 +92,7 @@
       const h = document.createElement('div'); h.className = 'pw'; h.textContent = 'WANTED';
       const img = document.createElement('img'); img.src = n.foto; img.alt = '';
       const nm = document.createElement('div'); nm.className = 'pn'; nm.textContent = n.name.replace(/ \(jij\)$/, '');
+      if (window.rank && rank.info) { const inf = rank.info(n.name), bw = document.createElement('span'); bw.className = 'pbadge'; bw.innerHTML = rank.badge(inf.level, 18); bw.title = inf.rank; p.append(bw); }
       const st = window.rank && rank.streak ? rank.streak(n.name) : 0;
       if (st) { const f = document.createElement('span'); f.className = 'pflame'; f.textContent = '🔥' + st; p.append(f); }
       const rw = document.createElement('div'); rw.className = 'pr'; rw.textContent = 'Op locatie';
@@ -143,6 +146,7 @@
           n = n.name;
         }
         const b = document.createElement('b'); b.textContent = n; el.append(b);
+        if (window.rank && rank.info) { const inf = rank.info(n), bw = document.createElement('span'); bw.className = 'rbw'; bw.title = inf.rank; bw.innerHTML = rank.badge(inf.level, 16); el.append(bw); }
         const st = window.rank && rank.streak ? rank.streak(n) : 0;
         if (st) { const f = document.createElement('span'); f.className = 'flame'; f.title = st + ' weken op rij'; f.textContent = '🔥' + st; el.append(f); }
       });

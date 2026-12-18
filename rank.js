@@ -38,7 +38,22 @@
   .rrow .sub{color:var(--dim);opacity:1}
   .rrow .pt{font:800 18px Archivo,sans-serif;color:var(--ink);flex:none}
   .rempty,.rprev{color:var(--dim);font-size:14px;text-align:center;max-width:340px}
-  .rprev b{color:var(--gold)}`;
+  .rprev b{color:var(--gold)}
+  .rbadge{display:inline-block;vertical-align:middle;flex:none;filter:drop-shadow(0 1px 1.5px #0009)}
+  .rrow .rk{color:var(--gold);font-weight:600}
+  .rrow.silver{background:linear-gradient(120deg,#e9edf2,#aeb5be 55%,#7f8892);color:#14110f}
+  .rrow.bronze{background:linear-gradient(120deg,#f1c08c,#b8743a 55%,#7a4a1f);color:#14110f}
+  .rrow.silver .sub,.rrow.bronze .sub{color:#2a2218}.rrow.silver .pt,.rrow.bronze .pt{color:#14110f}
+  .rrow.silver .rk,.rrow.bronze .rk{color:#3b2410;font-weight:800}
+  .rrow .pos svg{display:block;filter:drop-shadow(0 2px 2px #0006)}
+  .mycard{width:100%;max-width:480px;display:flex;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:14px 16px}
+  .mytx{flex:1}.mylbl{font:600 11px Archivo,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+  .myrk{font:28px/1.05 Bangers,sans-serif;letter-spacing:.5px;color:var(--gold)}
+  .mybar{height:8px;border-radius:99px;background:#ffffff1a;margin:8px 0 6px;overflow:hidden}.mybar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c98c00,#ffd35c)}
+  .mynext{font:600 13px Archivo,sans-serif;color:var(--ink)}
+  .ladder{width:100%;max-width:480px;display:grid;gap:4px;margin-bottom:20px}
+  .lrow{display:flex;align-items:center;gap:10px;font:600 14px Archivo,sans-serif;color:var(--dim);padding:4px 8px}
+  .lrow span{flex:1}.lrow b{color:var(--ink)}`;
   document.head.appendChild(css);
 
   const btn = document.createElement('button');
@@ -84,6 +99,14 @@
   const keer = n => n + (n === 1 ? ' keer' : ' keer');
   const split = p => `${SHORT[0]} ${p.per[0]} · ${SHORT[1]} ${p.per[1]}`;
 
+  function medal(n) {
+    const c = n === 2 ? ['#ffffff', '#c7ccd3', '#7b838d'] : ['#ffd9b0', '#c9803f', '#7a4313'];
+    const g = 'md' + n + '_' + (++badgeUid);
+    return `<svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs>` +
+      `<path d="M8 0 L13 12 L17 12 L22 0 Z" fill="${n === 2 ? '#2f56c9' : '#b3261e'}"/><path d="M13 0 L15 6 L17 0 Z" fill="#fff" opacity=".5"/>` +
+      `<circle cx="15" cy="22" r="11" fill="url(#${g})" stroke="${c[2]}" stroke-width="1.5"/><circle cx="15" cy="22" r="8" fill="none" stroke="${c[0]}" stroke-opacity=".7"/>` +
+      `<text x="15" y="27" text-anchor="middle" font-family="Bangers,sans-serif" font-size="14" fill="${c[2]}">${n}</text></svg>`;
+  }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   let lastDraw = null;
@@ -92,12 +115,23 @@
     $('rankTitle').textContent = 'Ranglijst ' + year;
     const body = $('rankBody'); body.textContent = '';
     if (!list) { body.append(el('p', 'rempty', 'Ranglijst laden…')); return; }
+    if (who.name()) {
+      const inf = info(who.name()), card = el('div', 'mycard');
+      card.innerHTML = badge(inf.level, 44);
+      const tx = el('div', 'mytx');
+      tx.append(el('div', 'mylbl', 'Jouw rang'), el('div', 'myrk', inf.rank));
+      const bar = el('div', 'mybar'), fill = el('i');
+      fill.style.width = (inf.next ? Math.round(100 * (inf.count - inf.from) / (inf.to - inf.from)) : 100) + '%';
+      bar.append(fill);
+      tx.append(bar, el('div', 'mynext', inf.next ? 'Nog ' + inf.need + (inf.need === 1 ? ' bezoek' : ' bezoeken') + ' tot ' + inf.next : 'Hoogste rang bereikt!'));
+      card.append(tx); body.append(card);
+    }
     if (!list.length) {
       body.append(el('p', 'rempty', 'Nog niemand op locatie geweest dit jaar. Wie wordt de eerste?'));
     } else {
       const leaders = list.filter(p => p.pos === 1);
       const c = el('div', 'champ'); c.innerHTML = CROWN;
-      c.append(el('div', 'lbl', leaders.length > 1 ? 'Gedeeld bovenaan' : 'Bovenaan'));
+      c.append(el('div', 'lbl', (leaders.length > 1 ? 'Gedeeld bovenaan' : 'Bovenaan') + (leaders.length === 1 ? ' · ' + info(leaders[0].name).rank : '')));
       c.append(el('div', 'nm', leaders.map(p => p.name + (streak(p.name) ? ' 🔥' + streak(p.name) : '')).join(' & ')));
       c.append(el('div', 'pt', keer(leaders[0].total) + ' op locatie'));
       if (leaders.length === 1) c.append(el('div', 'sub', split(leaders[0])));
@@ -106,10 +140,16 @@
       if (rest.length) {
         const ul = el('ol', 'rlist');
         for (const p of rest) {
-          const li = el('li', 'rrow' + (p.id === who.id ? ' me' : ''));
-          li.append(el('span', 'pos', p.pos));
+          const li = el('li', 'rrow' + (p.id === who.id ? ' me' : '') + (p.pos === 2 ? ' silver' : p.pos === 3 ? ' bronze' : ''));
+          const pos = el('span', 'pos');
+          if (p.pos === 2 || p.pos === 3) pos.innerHTML = medal(p.pos); else pos.textContent = p.pos;
+          li.append(pos);
           const w = el('span', 'who2');
-          w.append(el('span', 'nm', p.name + (p.id === who.id ? ' (jij)' : '') + (streak(p.name) ? '  🔥' + streak(p.name) : '')));
+          const nmEl = el('span', 'nm');
+          const inf = info(p.name);
+          nmEl.innerHTML = badge(inf.level, 18);
+          nmEl.append(' ', el('span', 'rk', inf.rank), ' ' + p.name + (p.id === who.id ? ' (jij)' : '') + (streak(p.name) ? '  🔥' + streak(p.name) : ''));
+          w.append(nmEl);
           w.append(el('span', 'sub', split(p)));
           li.append(w, el('span', 'pt', p.total));
           ul.append(li);
@@ -123,7 +163,10 @@
       const b = el('b', null, champs.map(p => p.name).join(' & ')); pr.append(b, ' (' + keer(champs[0].total) + ')');
       body.append(pr);
     }
-    body.append(el('p', 'rempty', 'Je krijgt 1 punt per kroeg per avond. Op 1 januari begint de lijst opnieuw.'));
+    body.append(el('p', 'rempty', 'Je krijgt 1 punt per kroeg per avond. Op 1 januari begint de lijst opnieuw, en je rang ook.'));
+    const lad = el('div', 'ladder');
+    RANKS.forEach((rk, i) => { const row = el('div', 'lrow'); row.innerHTML = badge(i, 22); row.append(el('span', null, rk.n), el('b', null, rk.at)); lad.append(row); });
+    body.append(lad);
   }
 
   async function load(year) {
@@ -150,11 +193,54 @@
     const { year } = nightDate();
     return fetch(`${BASE}/${year}/${who.id}.json`, { method: 'PATCH', body: JSON.stringify(body) }).catch(() => {});
   }
+  // ---------- agent-rangen (punten van dit jaar, reset op 1 januari) ----------
+  const RANKS = [
+    { n: 'Aspirant', at: 0 }, { n: 'Brigadier', at: 3 }, { n: 'Agent Fluit', at: 8 }, { n: 'Pui patrouille', at: 15 },
+    { n: 'Kutjesinspecteur', at: 25 }, { n: 'Rechercheur fluit', at: 40 }, { n: 'Commissaris pils', at: 60 }, { n: 'Hoofdcommissaris pils', at: 100 }
+  ];
+  const levelOf = c => { let l = 0; RANKS.forEach((r, i) => { if (c >= r.at) l = i; }); return l; };
+  // embleem: schildje met strepen (lagere rangen), sterren (hogere) en een kroon (hoogste)
+  let badgeUid = 0;
+  function badge(l, px) {
+    const top = l >= 6, gold = l >= 4;
+    const metal = gold ? ['#fff3b0', '#e0a92a', '#8a5f08'] : ['#ffffff', '#c3c9d1', '#6f7883'];
+    const id = 'kb' + l + '_' + (++badgeUid);   // eigen id per embleem: verborgen schermen breken gedeelde verlopen
+    let marks = '';
+    if (l === 0) marks = '<rect x="8" y="10.5" width="8" height="2" rx="1" fill="url(#' + id + 'm)"/>';
+    else if (l <= 3) for (let k = 0; k < l; k++) marks += `<path d="M6.5 ${8.5 + k * 3.6} L12 ${11.5 + k * 3.6} L17.5 ${8.5 + k * 3.6}" fill="none" stroke="url(#${id}m)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else {
+      const n = l === 4 ? 1 : l === 5 ? 2 : 3, star = (cx, cy, r) => { let d = ''; for (let k = 0; k < 10; k++) { const a = Math.PI / 5 * k - Math.PI / 2, rr = k % 2 ? r * .45 : r; d += (k ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(2) + ' ' + (cy + rr * Math.sin(a)).toFixed(2); } return `<path d="${d}Z" fill="url(#${id}m)"/>`; };
+      const xs = n === 1 ? [12] : n === 2 ? [8.8, 15.2] : [7, 12, 17];
+      const cy = l === 7 ? 13.6 : 12;
+      xs.forEach((x, k) => marks += star(x, n === 3 && k === 1 ? cy - 1.2 : cy, n === 3 ? 2.6 : 3.2));
+      if (l === 7) marks += `<path d="M7.5 8.6 L8.5 5.2 L10.5 7 L12 4.4 L13.5 7 L15.5 5.2 L16.5 8.6 Z" fill="url(#${id}m)"/>`;
+    }
+    return `<svg class="rbadge" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true"><defs>` +
+      `<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${metal[0]}"/><stop offset=".55" stop-color="${metal[1]}"/><stop offset="1" stop-color="${metal[2]}"/></linearGradient>` +
+      `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top ? '#2a3f86' : '#24376f'}"/><stop offset="1" stop-color="#0e1838"/></linearGradient></defs>` +
+      `<path d="M12 1.2 L21 4.2 V11 C21 16.8 16.8 20.8 12 22.8 C7.2 20.8 3 16.8 3 11 V4.2 Z" fill="url(#${id}s)" stroke="url(#${id}m)" stroke-width="${top ? 2 : 1.5}"/>` +
+      marks + '</svg>';
+  }
+  let counts = {}, myKeys = new Set();
+  const keyOf = n => String(n || '').replace(/ \(jij\)$/, '').trim().toLowerCase();
+  function info(name) {
+    const c = counts[keyOf(name)] || 0, l = levelOf(c), nx = RANKS[l + 1];
+    return { count: c, level: l, rank: RANKS[l].n, next: nx ? nx.n : null, need: nx ? nx.at - c : 0, from: RANKS[l].at, to: nx ? nx.at : RANKS[l].at };
+  }
+
   // ---------- streak: weken op rij met minstens één avond op locatie ----------
   const weekOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return Math.floor((Date.UTC(y, m - 1, d) / 864e5 + 3) / 7); };  // maandag = nieuwe week
   let streaks = {};
   function calcStreaks(...years) {
-    const weeks = {};
+    const weeks = {}, cnt = {}, mine = new Set(), meKey = keyOf(who.name());
+    const cur = years[0];
+    if (cur && typeof cur === 'object') for (const id in cur) {
+      const r = cur[id]; if (!r || typeof r.name !== 'string' || !r.v) continue;
+      const k = keyOf(r.name), set = cnt[k] || (cnt[k] = new Set());
+      for (const key in r.v) if (r.v[key] === true) { set.add(key); if (k === meKey) mine.add(key); }
+    }
+    counts = {}; for (const k in cnt) counts[k] = cnt[k].size;
+    myKeys = mine;
     for (const raw of years) if (raw && typeof raw === 'object') for (const id in raw) {
       const r = raw[id];
       if (!r || typeof r.name !== 'string' || !r.v || typeof r.v !== 'object') continue;
@@ -178,15 +264,29 @@
       if (!sec.hidden && lastDraw && lastDraw[0]) draw(...lastDraw);
     } catch (e) {}
   }
+  function showRankLine(inf) {
+    const elx = document.getElementById('rankLine'); if (!elx || !who.name()) return;
+    elx.innerHTML = badge(inf.level, 26);
+    const t = document.createElement('span');
+    t.textContent = inf.rank + (inf.next ? ' · nog ' + inf.need + (inf.need === 1 ? ' bezoek' : ' bezoeken') + ' tot ' + inf.next : ' · hoogste rang!');
+    elx.append(t); elx.hidden = false;
+  }
   const streak = n => streaks[String(n || '').replace(/ \(jij\)$/, '').trim().toLowerCase()] || 0;
 
   window.rank = {
     point(i) {
       const n = who.name();
       if (!n || !(i === 0 || i === 1)) return;
-      const { day } = nightDate();
-      patch({ name: n, ['v/' + i + '_' + day]: true }).then(() => setTimeout(loadStreaks, 500));
+      const { day } = nightDate(), key = i + '_' + day;
+      const before = info(n);
+      if (!myKeys.has(key)) { myKeys.add(key); counts[keyOf(n)] = (counts[keyOf(n)] || 0) + 1; }
+      const after = info(n);
+      showRankLine(after);
+      if (after.level > before.level && window.kkPromote) setTimeout(() => kkPromote(after.level, after.rank, badge(after.level, 220)), 1200);
+      who.paint();
+      patch({ name: n, ['v/' + key]: true }).then(() => setTimeout(loadStreaks, 500));
     },
+    info, badge, ranks: RANKS,
     streak,
     rename() { const n = who.name(); if (n) patch({ name: n }); },
     open
