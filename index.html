@@ -13,6 +13,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
+<script>
+// snelkoppeling: #pui of #laurentius opent meteen het kompas; eigen naam en startpagina voor op het beginscherm
+(function(){var k=location.hash.slice(1),t={pui:'De Pui',laurentius:'Laurentius'}[k];if(!t)return;
+document.querySelector('link[rel=manifest]').href='manifest-'+k+'.json';
+document.querySelector('meta[name=apple-mobile-web-app-title]').content=t;document.title='Naar '+t;})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=Bangers&display=swap" rel="stylesheet">
 <style>
@@ -394,6 +400,9 @@ function party(){
 }
 function stopConfetti(){ if (window.partyScene) partyScene.stop(); if (raf) cancelAnimationFrame(raf); raf = null; $('confetti').hidden = true; }
 
+// snelkoppeling: #pui of #laurentius opent direct het kompas (na het laden van who.js e.d.)
+{ const k = {laurentius:0, pui:1}[location.hash.slice(1)];
+  if (k != null) addEventListener('DOMContentLoaded', () => openPlace(k)); }
 // testen op de computer: voeg #test toe aan de link om het feest te zien
 if (location.hash === '#test') { target = PLACES[0]; party(); }
 // voorbeeld van het kompasscherm zonder GPS: voeg #demo toe aan de link
