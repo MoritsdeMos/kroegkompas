@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kroegkompas</title>
 <meta name="description" content="Kompas dat je naar R.S.V. Laurentius of De Pui in Rotterdam leidt.">
-<meta name="theme-color" content="#14110f">
+<meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=Bangers&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#14110f;--ink:#f6efe4;--dim:#b8ab98;--gold:#f5b700;--red:#e4572e;--card:#211c18}
+:root{--bg:#0b1020;--ink:#f6efe4;--dim:#b9b3c4;--gold:#f5b700;--red:#e4572e;--card:#1e2540}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;
+body{background:radial-gradient(1px 1px at 12% 8%,#fff8 50%,transparent),radial-gradient(1px 1px at 78% 14%,#fff6 50%,transparent),radial-gradient(1.5px 1.5px at 40% 22%,#fff5 50%,transparent),radial-gradient(1px 1px at 90% 34%,#fff5 50%,transparent),radial-gradient(1px 1px at 25% 40%,#fff4 50%,transparent),linear-gradient(#0b1020,#1a1a2c 60%,#1f1b22);background-attachment:fixed;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:1.05}
 .view{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
@@ -27,18 +27,19 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 
 /* home */
 #home{gap:14px;padding-bottom:calc(min(46vw,220px) + env(safe-area-inset-bottom) + 30px)}
-#home h1{margin-top:auto!important}
+#home h1{margin-top:auto!important;padding-top:56px}
 .choices{margin-bottom:auto!important}
-#home .t{font:18px "Archivo Black",sans-serif;color:var(--dim);min-height:36px;display:flex;align-items:center}
 #home h1{font:clamp(44px,13vw,64px)/.95 Bangers,sans-serif;letter-spacing:.5px;text-align:center;color:var(--gold);margin:10px 0 8px}
 .choices{display:grid;gap:12px;width:100%;max-width:480px;margin:0 auto}
 .choice{display:block;width:100%;border:0;border-radius:18px;padding:18px;font:clamp(28px,8vw,36px)/1 Bangers,sans-serif;letter-spacing:.5px;color:#14110f;cursor:pointer;transition:transform .15s}
 .choice:active{transform:scale(.97)}
 .choice:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .c0{background:var(--gold)}.c1{background:var(--red);color:#fff}
-.music{position:absolute;top:calc(env(safe-area-inset-top) + 20px);right:20px;z-index:2;display:flex;align-items:center;gap:6px;background:#1db954;color:#0b0b0b;border-radius:999px;padding:10px 14px;font:600 14px Archivo,sans-serif;text-decoration:none;min-height:40px}
+.tune{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:20px;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.tune span{font:15px Bangers,sans-serif;letter-spacing:.5px;color:var(--dim)}
+.music{display:flex;align-items:center;gap:6px;background:#1db954;color:#0b0b0b;border-radius:999px;padding:10px 14px;font:600 14px Archivo,sans-serif;text-decoration:none;min-height:40px}
 .music svg{width:14px;height:14px}
-.street{position:absolute;left:0;right:0;bottom:0;height:calc(min(46vw,220px) + env(safe-area-inset-bottom) + 12px);background:#0b1020;overflow:hidden;pointer-events:none}
+.street{position:absolute;left:0;right:0;bottom:0;height:calc(min(46vw,220px) + env(safe-area-inset-bottom) + 12px);background:transparent;overflow:hidden;pointer-events:none}
 #stage{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);width:100%;height:calc(100% - env(safe-area-inset-bottom))}
 @media (max-height:700px){#home{padding-bottom:calc(172px + env(safe-area-inset-bottom))}.street{height:calc(158px + env(safe-area-inset-bottom))}}
 
@@ -47,26 +48,27 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 .top{width:100%;display:flex;align-items:center;gap:12px}
 .back{border:0;background:var(--card);color:var(--ink);border-radius:999px;width:48px;height:48px;font-size:22px;cursor:pointer;flex:none}
 .back:focus-visible{outline:3px solid var(--gold)}
-.top h2{font-size:20px;text-align:left}
+.top h2{font-size:22px;text-align:left}
+.brand{font:15px "Archivo Black",sans-serif;color:var(--dim);text-align:left}.brand span{color:var(--gold)}
 .dist{font-size:clamp(64px,22vw,110px);color:var(--gold);margin-top:6px;font-variant-numeric:tabular-nums}
 .dist small{font-size:.35em;color:var(--ink);margin-left:6px}
 .status{color:var(--dim);min-height:3em;font-size:15px;max-width:28em}
 .dial{position:relative;width:min(82vw,52vh,380px);aspect-ratio:1}
-.dial .ring{position:absolute;inset:0}
-.arrow{position:absolute;inset:0;transition:transform .25s linear}
-.arrow svg{width:100%;height:100%}
+.dial .layer,.spin{position:absolute;inset:0;width:100%;height:100%}
+.spin{transition:transform .25s linear}
+.spin svg{width:100%;height:100%}
 .go{border:0;border-radius:999px;background:var(--gold);color:#14110f;font:600 17px Archivo,sans-serif;padding:16px 28px;min-height:52px;cursor:pointer}
 .go:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
 /* party */
-#party{background:radial-gradient(circle at 50% 45%,#3a2a10,var(--bg) 70%);align-items:center;justify-content:center;text-align:center;gap:18px;z-index:5}
+#party{background:radial-gradient(circle at 50% 45%,#3a2a10,#0b1020 72%);align-items:center;justify-content:center;text-align:center;gap:18px;z-index:5}
 #party h2{font-size:clamp(48px,16vw,84px);color:var(--gold);animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
 #party p{font-size:20px}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .beer{font-size:0;width:120px;height:120px;animation:wobble 1.2s ease-in-out infinite}
 @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 @keyframes wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
-@media (prefers-reduced-motion:reduce){.arrow{transition:none}#party h2,.beer{animation:none}}
+@media (prefers-reduced-motion:reduce){.spin{transition:none}#party h2,.beer{animation:none}}
 </style>
 </head>
 <body>
@@ -74,8 +76,7 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 
 
 <section id="home" class="view">
-  <div class="t">Kroegkompas</div>
-  <a class="music" href="https://open.spotify.com/track/5ChkMS8OtdzJeqyybCc9R5" target="_blank" rel="noopener"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1 L9 5 L2 9 Z" fill="currentColor"/></svg>Billie Jean</a>
+  <div class="tune"><span>Een nummertje voor onderweg</span><a class="music" href="https://open.spotify.com/track/5ChkMS8OtdzJeqyybCc9R5" target="_blank" rel="noopener"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1 L9 5 L2 9 Z" fill="currentColor"/></svg>Billie Jean</a></div>
   <h1>Waar ga je vandaag de bar doormidden drinken?</h1>
   <div class="choices" id="choices"></div>
   <div class="street" aria-hidden="true"><svg id="stage" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet"></svg></div>
@@ -84,25 +85,37 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 <section id="nav" class="view" hidden>
   <div class="top">
     <button class="back" id="back" aria-label="Terug">&#8592;</button>
-    <h2 id="navName"></h2>
+    <div><div class="brand">Kroeg<span>kompas</span></div><h2 id="navName"></h2></div>
   </div>
   <div class="big dist" id="dist" aria-live="polite">…</div>
   <div class="dial">
-    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
-      <circle cx="100" cy="100" r="96" fill="#211c18"/>
-      <circle cx="100" cy="100" r="96" fill="none" stroke="#3a322b" stroke-width="2"/>
-      <g stroke="#5a4f44" stroke-width="2">
-        <line x1="100" y1="10" x2="100" y2="20"/><line x1="100" y1="180" x2="100" y2="190"/>
-        <line x1="10" y1="100" x2="20" y2="100"/><line x1="180" y1="100" x2="190" y2="100"/>
-      </g>
+    <svg class="layer" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1ea"/><stop offset=".35" stop-color="#9c978c"/><stop offset=".55" stop-color="#e9e4d8"/><stop offset="1" stop-color="#5e5a52"/></linearGradient>
+        <radialGradient id="face" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fbf5e6"/><stop offset=".8" stop-color="#e8dcc0"/><stop offset="1" stop-color="#cbbb98"/></radialGradient>
+        <linearGradient id="nRed" x1="0" x2="1"><stop offset="0" stop-color="#b3261e"/><stop offset=".5" stop-color="#e4473a"/><stop offset=".5" stop-color="#9c1f18"/><stop offset="1" stop-color="#c7332a"/></linearGradient>
+        <linearGradient id="nSteel" x1="0" x2="1"><stop offset="0" stop-color="#d9dde2"/><stop offset=".5" stop-color="#f5f7f9"/><stop offset=".5" stop-color="#9aa1a9"/><stop offset="1" stop-color="#c2c8ce"/></linearGradient>
+        <radialGradient id="cap" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#6b5510"/></radialGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      </defs>
+      <circle cx="100" cy="102" r="99" fill="#000" opacity=".35"/>
+      <circle cx="100" cy="100" r="99" fill="url(#bezel)"/>
+      <circle cx="100" cy="100" r="91" fill="#2b2418"/>
     </svg>
-    <div class="arrow" id="arrow">
+    <div class="spin" id="rose"><svg viewBox="0 0 200 200" aria-hidden="true" id="roseSvg"></svg></div>
+    <div class="spin arrow" id="arrow">
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        <path d="M100 22 L138 128 L100 110 L62 128 Z" fill="#f5b700"/>
-        <path d="M100 22 L100 110 L62 128 Z" fill="#ffd34d"/>
-        <circle cx="100" cy="100" r="7" fill="#14110f"/>
+        <g filter="drop-shadow(0 3px 2px rgba(0,0,0,.35))">
+          <path d="M100 26 L112 100 L88 100 Z" fill="url(#nRed)"/>
+          <path d="M100 174 L112 100 L88 100 Z" fill="url(#nSteel)"/>
+          <circle cx="100" cy="100" r="10" fill="url(#cap)" stroke="#5a4510" stroke-width="1"/>
+        </g>
       </svg>
     </div>
+    <svg class="layer" viewBox="0 0 200 200" aria-hidden="true">
+      <path d="M100 10 A90 90 0 0 1 188 92 Q100 70 12 92 A90 90 0 0 1 100 10 Z" fill="url(#glass)"/>
+      <circle cx="100" cy="100" r="90" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2"/>
+    </svg>
   </div>
   <p class="status" id="status">Even je locatie zoeken…</p>
   <button class="go" id="perm" hidden>Kompas aanzetten</button>
@@ -136,6 +149,20 @@ $('choices').innerHTML = PLACES.map((p,i) =>
   `<button class="choice ${p.cls}" data-i="${i}">${p.name}</button>`).join('');
 
 let target = null, pos = null, heading = null, watchId = null, arrived = false, rot = 0, hasCompass = false;
+let roseRot = 0;
+// kompasroos: streepjes per 5 graden, getallen per 30, windrichtingen N O Z W
+{
+  let t = '<circle cx="100" cy="100" r="90" fill="url(#face)"/>';
+  for (let d = 0; d < 360; d += 5) {
+    const long = d % 30 === 0, mid = d % 10 === 0;
+    t += `<line x1="100" y1="${long ? 12 : mid ? 14 : 16}" x2="100" y2="22" stroke="#3a2e1c" stroke-width="${long ? 2 : 1}" transform="rotate(${d} 100 100)"/>`;
+  }
+  for (let d = 30; d < 360; d += 30) if (d % 90) t += `<text x="100" y="33" font-size="8" text-anchor="middle" fill="#5a4a30" font-family="Archivo,sans-serif" transform="rotate(${d} 100 100)">${d}</text>`;
+  t += '<g opacity=".5"><path d="M100 46 L106 94 L100 100 L94 94 Z M100 154 L106 106 L100 100 L94 106 Z M46 100 L94 94 L100 100 L94 106 Z M154 100 L106 94 L100 100 L106 106 Z" fill="#c9a96a" stroke="#8a6d3b" stroke-width=".6"/></g>';
+  [['N',0,'#b3261e'],['O',90,'#2b2418'],['Z',180,'#2b2418'],['W',270,'#2b2418']].forEach(([l,d,c]) =>
+    t += `<text x="100" y="45" font-size="15" text-anchor="middle" fill="${c}" font-family="'Archivo Black',sans-serif" transform="rotate(${d} 100 100)">${l}</text>`);
+  document.getElementById('roseSvg').innerHTML = t;
+}
 
 const rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
 function distance(a,b){
@@ -163,6 +190,9 @@ function render(){
   let diff = ((want - rot) % 360 + 540) % 360 - 180;
   rot += diff;
   $('arrow').style.transform = `rotate(${rot}deg)`;
+  const roseWant = hasCompass && heading!=null ? -heading : 0;
+  roseRot += ((roseWant - roseRot) % 360 + 540) % 360 - 180;
+  $('rose').style.transform = `rotate(${roseRot}deg)`;
   if (!hasCompass) $('status').textContent = 'Geen kompas gevonden: de pijl wijst ten opzichte van het noorden (boven = noord).';
   else if (pos.acc > 40) $('status').textContent = `GPS is nog onnauwkeurig (±${Math.round(pos.acc)} m). Loop even naar buiten.`;
   else $('status').textContent = 'Volg de pijl!';
@@ -264,6 +294,11 @@ function stopConfetti(){ if (raf) cancelAnimationFrame(raf); raf = null; $('conf
 
 // testen op de computer: voeg #test toe aan de link om het feest te zien
 if (location.hash === '#test') { target = PLACES[0]; party(); }
+// voorbeeld van het kompasscherm zonder GPS: voeg #demo toe aan de link
+if (location.hash === '#demo') {
+  target = PLACES[0]; $('navName').textContent = target.name; $('home').hidden = true; $('nav').hidden = false;
+  pos = {lat:51.9246, lon:4.4968, acc:8}; hasCompass = true; heading = 25; render();
+}
 }
 </script>
 <script src="chase.js"></script>

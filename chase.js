@@ -28,9 +28,9 @@
   ];
 
   // Hoe vaak de bijzondere scènes voorkomen (kans per keer dat ze voorbij rennen)
-  const KANS_MOONWALK = 0.22;
-  const KANS_SJAAL = 0.10;        // biertjes met rijsthoed en witte sjaal
-  const KANS_OMGEDRAAID = 0.10;   // daarna volgt altijd de wraak van de 5 agenten
+  const KANS_MOONWALK = 0.30;
+  const KANS_SJAAL = 0.15;        // biertjes met rijsthoed en witte sjaal
+  const KANS_OMGEDRAAID = 0.15;   // daarna volgt altijd de wraak van de 5 agenten
 
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
@@ -51,7 +51,7 @@
 
   // ---------- achtergrond: nachtstraat ----------
   const bg = el('g', {}, svg);
-  const sky = el('rect', { x: 0, y: 0, height: H, fill: 'url(#rSky)' }, bg);
+  const sky = el('rect', { x: 0, y: 0, height: H, fill: 'none' }, bg);
   const city = el('path', { fill: '#171826' }, bg);
   const windows = el('g', { fill: '#ffcf6b', opacity: .5 }, bg);
   const lamps = el('g', {}, bg);
@@ -156,9 +156,19 @@
       <rect x="1" y="4" width="6" height="11" rx="1.5" fill="#1f2328" transform="rotate(8 4 4)"/>
       <rect x="-3" y="-11" width="14" height="5" rx="1.5" fill="#1f2328"/>
       <circle cx="9" cy="-8.5" r="1.4" fill="#e4572e"/>`;
+    const bazooka = el('g', {}, root);
+    bazooka.innerHTML = `
+      <rect x="-34" y="-7" width="82" height="13" rx="5" fill="#556b2f" stroke="#1d2410" stroke-width="1.2"/>
+      <rect x="-34" y="-7" width="82" height="4" rx="2" fill="#7a8f4a" opacity=".7"/>
+      <path d="M48 -9 L58 -11 L58 8 L48 6 Z" fill="#3e4f22" stroke="#1d2410" stroke-width="1.2"/>
+      <path d="M-34 -9 L-42 -12 L-42 9 L-34 6 Z" fill="#3e4f22" stroke="#1d2410" stroke-width="1.2"/>
+      <rect x="-6" y="5" width="6" height="12" rx="1.5" fill="#2a2e34"/>
+      <rect x="18" y="5" width="5" height="9" rx="1.5" fill="#2a2e34"/>
+      <rect x="2" y="-13" width="12" height="6" rx="1.5" fill="#2a2e34"/>
+      <circle cx="11" cy="-10" r="1.4" fill="#e4572e"/>`;
     const AF = arm(root, false);
     const q = s => body.querySelector(s);
-    return { kind: 'cop', root, shadow, LB, LF, AB, AF, body, cuffs, gun,
+    return { kind: 'cop', root, shadow, LB, LF, AB, AF, body, cuffs, gun, bazooka, heavy: false,
       mouth: q('.mouth'), brow: q('.brow'), pupil: q('.pupil'), eyeW: q('.eyeW'),
       L1: 30, L2: 30, hip: 62, hz: 2.3, phase: Math.random() * 6, x: 0, mood: null };
   }
@@ -244,6 +254,7 @@
   const beers = [makeBeer(), makeBeer(), makeBeer()];
   beers[1].hz = 3.6; beers[2].hz = 3.1;
   cops.forEach((c, i) => c.hz = 2.3 + i * .11);
+  cops[2].heavy = true;   // één agent met een bazooka in de wraak-scène
 
   // tekstballon
   const bubble = el('g', { opacity: 0 }, layerTop);
@@ -287,6 +298,9 @@
     } else if (style === 'moon') {   // één hand bij de pet, andere arm ontspannen
       poseArm(c.AB, s[0] - 2, s[1], -8 + 6 * sin(p), 18, 21, 19);
       hf = poseArm(c.AF, s[0] + 2, s[1], 150, 75, 21, 19);
+    } else if (style === 'armed' && c.heavy) {  // bazooka op de schouder
+      poseArm(c.AB, s[0] - 2, s[1], 60, 55, 21, 17);
+      hf = poseArm(c.AF, s[0] + 2, s[1], 35, 100, 21, 17);
     } else if (style === 'armed') {  // geweer met twee handen vooruit
       poseArm(c.AB, s[0] - 2, s[1], 55, 40, 21, 19);
       hf = poseArm(c.AF, s[0] + 2, s[1], 75 + 3 * sin(p), 15, 21, 19);
@@ -294,7 +308,9 @@
       poseArm(c.AB, s[0] - 2, s[1], 50 * sin(p), 85 - 25 * sin(p), 21, 19);
       hf = poseArm(c.AF, s[0] + 2, s[1], 95 + 8 * sin(p * .5), -10 + 8 * sin(p), 21, 19);
     }
-    show(c.cuffs, style === 'run'); show(c.gun, style === 'armed');
+    const heavy = style === 'armed' && c.heavy;
+    show(c.cuffs, style === 'run'); show(c.gun, style === 'armed' && !heavy); show(c.bazooka, heavy);
+    if (heavy) c.bazooka.setAttribute('transform', `translate(${(s[0] + 4).toFixed(1)} ${(s[1] - 4).toFixed(1)}) rotate(${(-6 + 2 * sin(p)).toFixed(1)})`);
     if (style === 'run') c.cuffs.setAttribute('transform', `translate(${hf[0].toFixed(1)} ${hf[1].toFixed(1)}) rotate(${(25 * sin(p * 1.3)).toFixed(1)})`);
     if (style === 'armed') c.gun.setAttribute('transform', `translate(${(hf[0] - 4).toFixed(1)} ${(hf[1] + 1).toFixed(1)}) rotate(${(-6 + 3 * sin(p)).toFixed(1)})`);
     // moonwalk: agent kijkt de andere kant op, maar glijdt vooruit
@@ -393,12 +409,12 @@
     beers.forEach(b => poseBeer(b, dt, s.beerStyle));
     // tekstballon boven de voorste agent
     talkT += dt;
-    const ct = talkT % 3.4, on = s.talk && ct < 2.2;
-    if (ct < dt) nextLine();
+    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4;
+    if (ct >= 1 && ct - dt < 1) nextLine();
     bubble.setAttribute('opacity', on ? 1 : 0);
     const bw = +bubbleBox.getAttribute('width') || 150;
     const bx = Math.max(4, Math.min(cops[0].x + (s.copStyle === 'moon' ? -24 : 8), W - bw - 4));
-    if (on) bubble.setAttribute('transform', `translate(${bx.toFixed(1)} ${(GROUND - 160).toFixed(1)}) scale(${Math.min(1, ct * 6).toFixed(2)})`);
+    if (on) bubble.setAttribute('transform', `translate(${bx.toFixed(1)} ${(GROUND - 160).toFixed(1)}) scale(${Math.min(1, (ct - 1) * 6).toFixed(2)})`);
     for (let i = fx.length - 1; i >= 0; i--) {
       const f = fx[i]; f.t += dt;
       if (f.t > f.life) { f.e.remove(); fx.splice(i, 1); continue; }
