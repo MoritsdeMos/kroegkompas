@@ -47,6 +47,14 @@
   .dcard img{display:block;width:100%;aspect-ratio:1;object-fit:cover;filter:contrast(1.05) saturate(.9)}
   .dcard .n{font:700 11px "Courier New",Courier,monospace;text-transform:uppercase;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dcard .m{font:10px "Courier New",Courier,monospace;opacity:.75}
+  .repBtn{display:block;width:100%;margin:0 0 14px;border:2px solid #3b2410;background:#fbf8f0;color:#2b1c0c;border-radius:8px;padding:12px;
+    font:800 16px "Courier New",Courier,monospace;letter-spacing:1px;cursor:pointer;box-shadow:0 3px 0 #3b2410}
+  .repBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #3b2410}
+  #repView{position:fixed;inset:0;z-index:45;background:#05070ff0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+  #repView canvas{width:min(100%,460px);height:auto;box-shadow:0 20px 50px #000;border-radius:3px}
+  #repView .row{display:flex;gap:10px}
+  #repView button{border:0;border-radius:999px;padding:12px 18px;font:700 15px Archivo,sans-serif;cursor:pointer;min-height:46px}
+  #repView .save{background:var(--gold);color:#14110f}#repView .cls{background:#ffffff1f;color:var(--ink)}
   .dempty{font:700 14px "Courier New",Courier,monospace;text-align:center;padding:30px 10px}
   #dosView{position:fixed;inset:0;z-index:40;background:#05070fe8;display:flex;align-items:center;justify-content:center;padding:20px;cursor:pointer}
   .mug{position:relative;width:min(340px,100%);background:repeating-linear-gradient(0deg,#cfd3d8 0 1px,transparent 1px 20px),linear-gradient(#e9ecef,#c9ced4);
@@ -78,6 +86,11 @@
     }
     const f = el('div', 'folder');
     f.append(el('div', 'stamp', 'VERTROUWELIJK'));
+    if (who.name() && reportReady(year)) {
+      const rb = el('button', 'repBtn', '📄 Jouw jaarrapport ' + year);
+      rb.addEventListener('click', () => report(year));
+      f.append(rb);
+    }
     const all = items || [];
     const names = [...new Set(all.map(i => i.name))].sort((a, b) => a.localeCompare(b));
     const shown = all.filter(i => who_ === 'Iedereen' || i.name === who_);
@@ -146,6 +159,152 @@
   btn.addEventListener('click', open);
   $('dosBack').addEventListener('click', () => { sec.hidden = true; $('home').hidden = false; });
 
-  window.dossier = { add, open };
-  if (location.hash === '#dossier') open();
+  // ---------- jaarrapport ----------
+  const nowNight = () => new Date(Date.now() - 6 * 3600 * 1000);
+  function reportReady(y) {
+    if (location.hash === '#jaarrapport') return true;
+    const n = nowNight();
+    return y < n.getFullYear() || (y === n.getFullYear() && n.getMonth() === 11 && n.getDate() === 31);
+  }
+  const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  const DAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+  const weekOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return Math.floor((Date.UTC(y, m - 1, d) / 864e5 + 3) / 7); };
+  const nl = ymd => { const [y, m, d] = ymd.split('-').map(Number); return d + ' ' + MONTHS[m - 1]; };
+
+  async function stats(y) {
+    const me = who.name().trim(), key = me.toLowerCase();
+    const raw = await fetch(`${DB}/rang/${y}.json`).then(r => r.json()).catch(() => null) || {};
+    const per = {};   // naam -> Set(sleutels)
+    for (const id in raw) {
+      const r = raw[id]; if (!r || typeof r.name !== 'string' || !r.v) continue;
+      const k = r.name.trim().toLowerCase(), set = per[k] || (per[k] = new Set());
+      for (const kk in r.v) if (r.v[kk] === true && /^[01]_\d{4}-\d{2}-\d{2}$/.test(kk)) set.add(kk);
+    }
+    const mine = [...(per[key] || [])].map(k => ({ bar: +k[0], day: k.slice(2) }));
+    const bars = [0, 0]; mine.forEach(v => bars[v.bar]++);
+    const days = [...new Set(mine.map(v => v.day))].sort();
+    const total = mine.length;
+    // langste streak in weken
+    const weeks = [...new Set(days.map(weekOf))].sort((a, b) => a - b);
+    let best = 0, run = 0, prev = null;
+    for (const w of weeks) { run = prev != null && w === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = w; }
+    const count = arr => { const c = {}; arr.forEach(x => c[x] = (c[x] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; };
+    const month = days.length ? count(days.map(d => +d.slice(5, 7) - 1)) : null;
+    const wday = days.length ? count(days.map(d => { const [a, b, c] = d.split('-').map(Number); return new Date(a, b - 1, c).getDay(); })) : null;
+    const totals = Object.entries(per).map(([k, s]) => [k, s.size]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    let pos = 0; totals.forEach((x, i) => { if (x[0] === key) pos = totals.findIndex(t => t[1] === x[1]) + 1; });
+    const ranks = window.rank ? rank.ranks : [{ n: 'Aspirant', at: 0 }];
+    let level = 0; ranks.forEach((rk, i) => { if (total >= rk.at) level = i; });
+    const mySelfies = (y === year && items ? items : await fetch(`${DB}/dossier/${y}.json`).then(r => r.json()).then(o => Object.entries(o || {}).map(([id, x]) => ({ id, ...x }))).catch(() => []))
+      .filter(i => typeof i.name === 'string' && i.name.trim().toLowerCase() === key).sort((a, b) => b.t - a.t);
+    let photo = mySelfies[0] ? mySelfies[0].th : null;
+    if (mySelfies[0]) try { const j = await fetch(`${DB}/dossierFoto/${y}/${mySelfies[0].id}.json`).then(r => r.json()); if (j && j.d) photo = j.d; } catch (e) {}
+    return { me, y, total, bars, days, best, month, wday, pos, of: totals.length, level, rank: ranks[level].n, selfies: mySelfies.length, photo };
+  }
+
+  function verdict(s) {
+    if (!s.total) return 'Verdachte heeft zich dit jaar niet laten zien. Uiterst verdacht.';
+    if (s.pos === 1) return 'Verdachte is de grootste bedreiging voor de biervoorraad van ' + s.y + '. Levenslang tap.';
+    if (s.best >= 4) return 'Verdachte vertoont structureel kroeggedrag. Recidive is vrijwel zeker.';
+    if (s.bars[0] && s.bars[1] && Math.abs(s.bars[0] - s.bars[1]) <= 1) return 'Verdachte opereert in beide kroegen. Extreem moeilijk te volgen.';
+    return 'Verdachte blijft onder observatie. Volgend jaar beter je best doen.';
+  }
+
+  const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+
+  async function drawReport(s) {
+    const W = 1080, H = 1800, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    // papier
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f7f1e1'); g.addColorStop(1, '#eadfc4');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2500; i++) { x.fillStyle = `rgba(120,90,40,${Math.random() * .05})`; x.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+    x.strokeStyle = '#2b1c0c'; x.lineWidth = 4; x.strokeRect(40, 40, W - 80, H - 80); x.lineWidth = 1.5; x.strokeRect(52, 52, W - 104, H - 104);
+    const mono = (sz, w = 'bold') => `${w} ${sz}px "Courier New", Courier, monospace`;
+    x.fillStyle = '#2b1c0c'; x.textAlign = 'center';
+    x.font = mono(30); x.fillText('KROEGKOMPAS POLITIE', W / 2, 120);
+    x.font = mono(62); x.fillText('JAARRAPPORT ' + s.y, W / 2, 195);
+    x.font = mono(26, 'normal'); x.fillText('PROCES-VERBAAL NR. ' + s.y + '-' + String(s.me.length * 137 + s.total * 7).padStart(4, '0'), W / 2, 240);
+    x.beginPath(); x.moveTo(90, 270); x.lineTo(W - 90, 270); x.stroke();
+    // mugshot
+    const px = 90, py = 310, ps = 380;
+    x.fillStyle = '#d6dadf'; x.fillRect(px, py, ps, ps);
+    x.strokeStyle = '#9aa1ab'; x.lineWidth = 1;
+    for (let k = 0; k <= 8; k++) { x.beginPath(); x.moveTo(px, py + k * ps / 8); x.lineTo(px + ps, py + k * ps / 8); x.stroke(); }
+    const ph = await loadImg(s.photo);
+    if (ph) { x.save(); x.filter = 'grayscale(.35) contrast(1.08)'; x.drawImage(ph, px + 20, py + 20, ps - 40, ps - 40); x.restore(); }
+    else { x.fillStyle = '#9aa1ab'; x.font = mono(26); x.textAlign = 'center'; x.fillText('GEEN FOTO', px + ps / 2, py + ps / 2); }
+    x.strokeStyle = '#2b1c0c'; x.lineWidth = 5; x.strokeRect(px, py, ps, ps);
+    x.fillStyle = '#111'; x.fillRect(px, py + ps + 10, ps, 70);
+    x.fillStyle = '#f4f4f4'; x.font = mono(34); x.textAlign = 'center'; x.fillText(s.me.toUpperCase().slice(0, 16), px + ps / 2, py + ps + 57);
+    // rang
+    x.textAlign = 'left'; x.fillStyle = '#2b1c0c';
+    const rx = 520;
+    x.font = mono(24, 'normal'); x.fillText('VERDACHTE', rx, 340);
+    x.font = mono(44); x.fillText(s.me.toUpperCase().slice(0, 14), rx, 392);
+    x.font = mono(24, 'normal'); x.fillText('RANG', rx, 460);
+    if (window.rank) { const b = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rank.badge(s.level, 120).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))); if (b) x.drawImage(b, rx, 480, 120, 120); }
+    x.font = mono(32); wrap(x, s.rank, rx + 140, 530, W - rx - 230, 38);
+    x.font = mono(24, 'normal'); x.fillText('POSITIE RANGLIJST', rx, 660);
+    x.font = mono(44); x.fillText(s.pos ? '#' + s.pos + ' van ' + s.of : '-', rx, 712);
+    // feiten
+    let y = 840;
+    x.beginPath(); x.moveTo(90, y - 50); x.lineTo(W - 90, y - 50); x.stroke();
+    x.font = mono(30); x.fillText('VASTGESTELDE FEITEN', 90, y); y += 60;
+    const fav = s.bars[0] === s.bars[1] ? 'Beide even vaak' : s.bars[0] > s.bars[1] ? 'R.S.V. Laurentius' : 'De Pui';
+    const rows = [
+      ['Keren op locatie', String(s.total)],
+      ['Laurentius / De Pui', s.bars[0] + ' / ' + s.bars[1]],
+      ['Favoriete kroeg', s.total ? fav : '-'],
+      ['Langste streak', s.best ? s.best + (s.best === 1 ? ' week' : ' weken op rij') : '-'],
+      ['Eerste delict', s.days[0] ? nl(s.days[0]) : '-'],
+      ['Laatste delict', s.days.length ? nl(s.days[s.days.length - 1]) : '-'],
+      ['Drukste maand', s.month ? MONTHS[s.month[0]] : '-'],
+      ['Favoriete avond', s.wday ? DAYS[s.wday[0]] : '-'],
+      ['Selfies in dossier', String(s.selfies)],
+    ];
+    for (const [k, v] of rows) {
+      x.font = mono(28, 'normal'); x.textAlign = 'left'; x.fillText(k, 110, y);
+      x.font = mono(30); x.textAlign = 'right'; x.fillText(v, W - 110, y);
+      x.setLineDash([4, 8]); x.beginPath(); x.moveTo(110, y + 14); x.lineTo(W - 110, y + 14); x.strokeStyle = '#8a6a3a'; x.lineWidth = 1.5; x.stroke(); x.setLineDash([]);
+      y += 52;
+    }
+    // conclusie
+    y += 30; x.textAlign = 'left'; x.fillStyle = '#2b1c0c';
+    x.font = mono(30); x.fillText('CONCLUSIE', 90, y); y += 46;
+    x.font = mono(28, 'normal'); y = wrap(x, verdict(s), 90, y, W - 180, 38);
+    // handtekening + stempel
+    x.font = mono(24, 'normal'); x.textAlign = 'right'; x.fillText('Getekend, de Hoofdcommissaris pils', W - 90, H - 110);
+    x.save(); x.strokeStyle = '#2b1c0c'; x.lineWidth = 3; x.beginPath(); x.moveTo(W - 430, H - 150);
+    x.bezierCurveTo(W - 380, H - 200, W - 340, H - 120, W - 290, H - 170); x.bezierCurveTo(W - 250, H - 210, W - 220, H - 130, W - 120, H - 175); x.stroke(); x.restore();
+    x.save(); x.translate(260, H - 190); x.rotate(-.18); x.globalAlpha = .78; x.strokeStyle = '#b3261e'; x.fillStyle = '#b3261e'; x.lineWidth = 7;
+    x.strokeRect(-170, -55, 340, 110); x.lineWidth = 2; x.strokeRect(-158, -43, 316, 86);
+    x.font = mono(46); x.textAlign = 'center'; x.fillText('GEARCHIVEERD', 0, 16); x.restore();
+    return c;
+  }
+  function wrap(x, text, tx, ty, maxW, lh) {
+    const words = text.split(' '); let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { x.fillText(line, tx, ty); ty += lh; line = w; } else line = t; }
+    if (line) { x.fillText(line, tx, ty); ty += lh; }
+    return ty;
+  }
+
+  async function report(y) {
+    const o = el('div'); o.id = 'repView';
+    o.append(el('div', 'dempty', 'Rapport opmaken…')); document.body.append(o);
+    if (document.fonts) await document.fonts.ready;
+    const s = await stats(y), c = await drawReport(s);
+    o.textContent = '';
+    const row = el('div', 'row'), save = el('button', 'save', 'Opslaan of delen'), cls = el('button', 'cls', 'Sluiten');
+    row.append(save, cls); o.append(c, row);
+    cls.addEventListener('click', () => o.remove());
+    save.addEventListener('click', () => c.toBlob(async blob => {
+      const file = new File([blob], `jaarrapport-${y}-${s.me}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Jaarrapport ' + y }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      const a = el('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); a.remove();
+    }, 'image/png'));
+  }
+
+  window.dossier = { add, open, report };
+  if (location.hash === '#dossier' || location.hash === '#jaarrapport') open();
 })();
