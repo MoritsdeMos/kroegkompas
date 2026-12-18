@@ -1,7 +1,7 @@
 // "Wie is er al?" — deelt alleen naam + status per kroeg (geen locatie).
 // Gebruikt een gratis Firebase Realtime Database (REST, geen SDK nodig).
 (function () {
-  const DB = '';   // bv. https://kroegkompas-xxxx-default-rtdb.europe-west1.firebasedatabase.app
+  const DB = 'https://kroegkompas-default-rtdb.europe-west1.firebasedatabase.app';   // bv. https://kroegkompas-xxxx-default-rtdb.europe-west1.firebasedatabase.app
   if (!DB) return;
   const URL_ = DB.replace(/\/$/, '') + '/kroeg';
   const PLACES = ['R.S.V. Laurentius', 'De Pui'];
