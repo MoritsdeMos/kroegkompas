@@ -201,7 +201,7 @@ function render(){
   if (!hasCompass) $('status').textContent = 'Geen kompas gevonden: de pijl wijst ten opzichte van het noorden (boven = noord).';
   else if (pos.acc > 40) $('status').textContent = `GPS is nog onnauwkeurig (±${Math.round(pos.acc)} m). Loop even naar buiten.`;
   else $('status').textContent = 'Volg de pijl!';
-  if (!arrived && d <= Math.max(ARRIVE_M, Math.min(pos.acc||0, 35))) { arrived = true; party(); }
+  if (!arrived && d <= Math.max(ARRIVE_M, Math.min(pos.acc||0, 35))) { arrived = true; party(); if (window.who) who.arrived(PLACES.indexOf(target)); }
 }
 
 function onOrient(e){
@@ -249,6 +249,7 @@ function openPlace(i){
   $('status').textContent = 'Even je locatie zoeken…';
   $('home').hidden = true; $('nav').hidden = false;
   askCompass();   // moet direct in de tik gebeuren voor iPhone
+  if (window.who) who.going(i);
   startGps();
   setTimeout(() => { if (!hasCompass && target) $('perm').hidden = false; }, 2500);
 }
@@ -260,10 +261,11 @@ function home(){
   stopConfetti();
   $('nav').hidden = true; $('party').hidden = true; $('home').hidden = false;
   if (window.chaseStart) chaseStart();
+  if (window.who) who.paint();
 }
 
 $('choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (b) openPlace(+b.dataset.i); });
-$('back').addEventListener('click', home);
+$('back').addEventListener('click', () => { if (window.who) who.cancel(); home(); });
 $('again').addEventListener('click', home);
 $('perm').addEventListener('click', askCompass);
 
@@ -308,5 +310,6 @@ if (location.hash === '#demo') {
 </script>
 <script src="chase.js"></script>
 <script src="owl.js"></script>
+<script src="who.js"></script>
 </body>
 </html>

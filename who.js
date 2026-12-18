@@ -1,0 +1,197 @@
+// "Wie is er al?" — deelt alleen naam + status per kroeg (geen locatie).
+// Gebruikt een gratis Firebase Realtime Database (REST, geen SDK nodig).
+(function () {
+  const DB = '';   // bv. https://kroegkompas-xxxx-default-rtdb.europe-west1.firebasedatabase.app
+  if (!DB) return;
+  const URL_ = DB.replace(/\/$/, '') + '/kroeg';
+  const PLACES = ['R.S.V. Laurentius', 'De Pui'];
+  const MAX_AGE = { onderweg: 45 * 60, er: 4 * 3600 };   // seconden
+  const HEARTBEAT = 10 * 60 * 1000;
+  const TEST = /^#(test|demo|scene|uil)/.test(location.hash);
+
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+  let me = ls('kk_id');
+  if (!me) { me = Math.random().toString(36).slice(2, 12); ls('kk_id', me); }
+  let name = ls('kk_name') || '';
+  let mine = { place: null, state: 'weg' };
+  let people = {};          // id -> {name, place, state, t}
+  let beat = null;
+
+  const now = () => Date.now() / 1000;
+  const $ = id => document.getElementById(id);
+
+  // ---------- ui ----------
+  const css = document.createElement('style');
+  css.textContent = `
+  .who{display:block;margin-top:8px;font:600 13px/1.3 Archivo,sans-serif;letter-spacing:0;color:#3b2f12;opacity:.85}
+  .who b{font-weight:800}
+  .meChip{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;display:flex;gap:6px;z-index:3}
+  .meChip button{border:0;border-radius:999px;background:#ffffff1f;color:var(--ink);font:600 13px Archivo,sans-serif;padding:8px 12px;min-height:36px;cursor:pointer}
+  .meChip button:focus-visible{outline:3px solid var(--gold)}
+  .whoNav{font:600 14px/1.35 Archivo,sans-serif;color:var(--dim);max-width:340px}
+  .whoNav b{color:var(--gold)}
+  #whoModal{position:fixed;inset:0;z-index:20;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px}
+  #whoModal form{background:var(--card);border-radius:20px;padding:22px;width:100%;max-width:340px;display:grid;gap:12px;box-shadow:0 20px 50px #000a}
+  #whoModal h3{font:30px/1 Bangers,sans-serif;letter-spacing:.5px;color:var(--gold);margin:0}
+  #whoModal p{font-size:14px;color:var(--dim);margin:0}
+  #whoModal input{font:600 18px Archivo,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid #ffffff2a;background:#0b1020;color:var(--ink);width:100%}
+  #whoModal input:focus{outline:none;border-color:var(--gold)}
+  #whoModal .row{display:flex;gap:10px}
+  #whoModal button{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px Archivo,sans-serif;cursor:pointer;min-height:44px}
+  #whoModal .ok{background:var(--gold);color:#14110f}
+  #whoModal .skip{background:#ffffff1a;color:var(--ink)}`;
+  document.head.appendChild(css);
+
+  const chip = document.createElement('div');
+  chip.className = 'meChip';
+  chip.innerHTML = '<button id="whoLeave" hidden>Ik ben weg</button><button id="whoName"></button>';
+  $('home').appendChild(chip);
+
+  document.querySelectorAll('#choices .choice').forEach((b, i) => {
+    const s = document.createElement('span'); s.className = 'who'; s.id = 'who' + i; b.appendChild(s);
+  });
+
+  const navLine = document.createElement('p');
+  navLine.className = 'whoNav'; navLine.id = 'whoNav';
+  $('status').before(navLine);
+
+  function askName() {
+    if ($('whoModal')) return;
+    const m = document.createElement('div');
+    m.id = 'whoModal';
+    m.innerHTML = '<form><h3>Wie ben jij?</h3><p>Dan zien je vrienden of je onderweg bent of er al bent. Alleen je naam wordt gedeeld, niet je locatie.</p><input id="whoInput" maxlength="20" autocomplete="nickname" placeholder="Je naam"><div class="row"><button type="button" class="skip">Niet delen</button><button type="submit" class="ok">Opslaan</button></div></form>';
+    document.body.appendChild(m);
+    const inp = $('whoInput'); inp.value = name;
+    m.querySelector('form').addEventListener('submit', e => {
+      e.preventDefault();
+      name = inp.value.trim().slice(0, 20);
+      ls('kk_name', name || null); ls('kk_asked', '1');
+      m.remove(); paint();
+      if (name && mine.state !== 'weg') send();
+    });
+    m.querySelector('.skip').addEventListener('click', () => {
+      if (name && mine.state !== 'weg') { const n = name; name = ''; mine = { place: null, state: 'weg' }; sendAs(n); }
+      name = ''; ls('kk_name', null); ls('kk_asked', '1'); m.remove(); paint();
+    });
+    setTimeout(() => inp.focus(), 50);
+  }
+  $('whoName').addEventListener('click', askName);
+  $('whoLeave').addEventListener('click', () => set(null, 'weg'));
+
+  function fill(el, groups) {
+    // groups: [[label, [names]], ...] — namen via textContent (veilig)
+    el.textContent = '';
+    let first = true;
+    for (const [label, names] of groups) {
+      if (!names.length) continue;
+      if (!first) el.append(' · ');
+      first = false;
+      el.append(label + ' ');
+      names.forEach((n, k) => { if (k) el.append(', '); const b = document.createElement('b'); b.textContent = n; el.append(b); });
+    }
+    if (first) el.textContent = 'Nog niemand gezien';
+  }
+
+  function current() {
+    const t = now(), out = PLACES.map(() => ({ er: [], onderweg: [] }));
+    for (const id in people) {
+      const p = people[id];
+      if (p.state === 'weg' || p.place == null || !out[p.place] || !MAX_AGE[p.state]) continue;
+      if (t - p.t > MAX_AGE[p.state]) continue;
+      out[p.place][p.state].push(id === me ? p.name + ' (jij)' : p.name);
+    }
+    return out;
+  }
+
+  function paint() {
+    const c = current();
+    PLACES.forEach((_, i) => { const el = $('who' + i); if (el) fill(el, [['Er al:', c[i].er], ['Onderweg:', c[i].onderweg]]); });
+    $('whoName').textContent = name ? '👤 ' + name : '👤 Naam invullen';
+    $('whoLeave').hidden = !(name && mine.state === 'er');
+    const nameEl = $('navName'), i = PLACES.indexOf(nameEl && nameEl.textContent);
+    if (i >= 0) fill(navLine, [['Er al:', c[i].er], ['Ook onderweg:', c[i].onderweg.filter(n => !n.endsWith('(jij)'))]]);
+  }
+
+  // ---------- netwerk ----------
+  function sendAs(n) {
+    if (TEST || !n) return;
+    const msg = { name: n, state: mine.state, t: Math.round(now()) };
+    if (mine.place != null) msg.place = mine.place;
+    people[me] = msg;
+    fetch(URL_ + '/' + me + '.json', { method: 'PUT', body: JSON.stringify(msg) }).catch(() => {});
+  }
+  function send() { sendAs(name); paint(); }
+
+  function set(place, state) {
+    mine = { place, state };
+    ls('kk_mine', JSON.stringify({ ...mine, t: now() }));
+    clearInterval(beat); beat = null;
+    if (state === 'onderweg') beat = setInterval(send, HEARTBEAT);
+    send();
+  }
+
+  function clean(raw) {
+    const next = {};
+    if (raw && typeof raw === 'object') for (const id in raw) {
+      const m = raw[id];
+      if (!m || typeof m.name !== 'string') continue;
+      next[id] = { name: m.name.slice(0, 20), place: Number.isInteger(m.place) ? m.place : null, state: String(m.state), t: +m.t || 0 };
+    }
+    if (people[me] && (!next[me] || next[me].t < people[me].t)) next[me] = people[me];
+    return next;
+  }
+
+  let polling = false;
+  async function poll() {
+    if (polling || document.hidden) return;
+    polling = true;
+    try {
+      const r = await fetch(URL_ + '.json');
+      people = clean(await r.json());
+      paint();
+    } catch (e) { /* offline: laat oude lijst staan */ }
+    polling = false;
+  }
+
+  // live meekijken via de streaming-REST van Firebase; valt terug op poll() elke 20 s
+  let es = null;
+  function live() {
+    if (es || !window.EventSource) return;
+    es = new EventSource(URL_ + '.json');
+    const onUpd = e => {
+      try {
+        const d = JSON.parse(e.data), raw = {};
+        for (const id in people) raw[id] = people[id];
+        if (d.path === '/') Object.keys(raw).forEach(k => delete raw[k]), Object.assign(raw, d.data || {});
+        else { const parts = d.path.split('/').filter(Boolean);
+          if (parts.length === 1) { if (d.data == null) delete raw[parts[0]]; else raw[parts[0]] = d.data; }
+          else { raw[parts[0]] = { ...(raw[parts[0]] || {}), [parts[1]]: d.data }; } }
+        people = clean(raw); paint();
+      } catch (err) {}
+    };
+    es.addEventListener('put', onUpd);
+    es.addEventListener('patch', e => { try { const d = JSON.parse(e.data); const raw = { ...people }; const id = d.path.split('/').filter(Boolean)[0];
+      if (id) raw[id] = { ...(raw[id] || {}), ...d.data }; else Object.assign(raw, d.data); people = clean(raw); paint(); } catch (err) {} });
+    es.onerror = () => { es.close(); es = null; setTimeout(live, 15000); };
+  }
+
+  // eigen status van vorige keer terughalen
+  try {
+    const s = JSON.parse(ls('kk_mine') || 'null');
+    if (s && s.state && MAX_AGE[s.state] && now() - s.t < MAX_AGE[s.state]) mine = { place: s.place, state: s.state };
+  } catch (e) {}
+
+  window.who = {
+    going: i => set(i, 'onderweg'),
+    arrived: i => set(i, 'er'),
+    cancel: () => { if (mine.state === 'onderweg') set(null, 'weg'); },
+    paint
+  };
+
+  paint();
+  poll();
+  live();
+  setInterval(() => { if (!es) poll(); else paint(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  if (!name && !ls('kk_asked') && !TEST) setTimeout(askName, 600);
+})();
