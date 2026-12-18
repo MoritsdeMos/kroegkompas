@@ -306,6 +306,7 @@ function unlockAudio(){
   } catch (e) {}
 }
 window.kkSiren = () => siren();
+window.kkActx = () => { unlockAudio(); return actx; };
 function siren(){
   if (!actx) unlockAudio();
   if (!actx) return;
@@ -384,7 +385,7 @@ let raf = null;
 function party(){
   $('party').hidden = false;
   if (window.partyScene) partyScene.start(PLACES.indexOf(target) === 0 ? 'laurentius' : null);
-  siren();
+  if (window.kkArrive) kkArrive(siren); else siren();   // eigen opgenomen geluid (sound.js), anders de sirene
   clearTimeout(snapTimer); snapTimer = setTimeout(showSnap, 2500);
   if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -426,6 +427,7 @@ if (location.hash === '#demo') {
 <script src="chase.js"></script>
 <script src="owl.js"></script>
 <script src="who.js"></script>
+<script src="sound.js"></script>
 <script src="rank.js"></script>
 <script src="promo.js"></script>
 <script src="dossier.js"></script>

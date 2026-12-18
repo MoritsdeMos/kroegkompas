@@ -33,6 +33,8 @@
   const KANS_SJAAL = 0.15;        // biertjes met rijsthoed en witte sjaal
   const KANS_OMGEDRAAID = 0.15;   // daarna volgt altijd de wraak van de 5 agenten
   const KANS_STRUIKEL = 0.15;     // achterste biertje struikelt, wordt bijna gepakt, krabbelt op
+  const KANS_HOND = 0.10;         // politiehond rent mee en bijt het onderbroekje van een biertje kapot
+  const KANS_HELI = 0.07;         // los daarvan: politiehelikopter met zoeklicht vliegt over
 
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
@@ -49,6 +51,12 @@
     <linearGradient id="rGun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a616b"/><stop offset="1" stop-color="#2a2e34"/></linearGradient>
     <filter id="rSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
     <pattern id="rStripe" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#e8f22e"/><rect x="5" width="5" height="5" fill="#1d4fb8"/><rect y="5" width="5" height="5" fill="#1d4fb8"/><rect x="5" y="5" width="5" height="5" fill="#e8f22e"/></pattern>
+    <linearGradient id="rDog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c88a45"/><stop offset=".6" stop-color="#a86a2e"/><stop offset="1" stop-color="#7e4c1d"/></linearGradient>
+    <linearGradient id="rHeli" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d4a8a"/><stop offset=".5" stop-color="#1c2f5e"/><stop offset="1" stop-color="#0f1a38"/></linearGradient>
+    <linearGradient id="rHeliGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe3ff" stop-opacity=".9"/><stop offset=".6" stop-color="#3d6a99" stop-opacity=".85"/><stop offset="1" stop-color="#1a2f4d"/></linearGradient>
+    <linearGradient id="rBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d0" stop-opacity=".55"/><stop offset=".25" stop-color="#fff6d0" stop-opacity=".16"/><stop offset="1" stop-color="#fff6d0" stop-opacity=".32"/></linearGradient>
+    <radialGradient id="rSpot" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe8" stop-opacity=".75"/><stop offset=".6" stop-color="#fff3c4" stop-opacity=".3"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+    <pattern id="rDots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#d0222c"/><circle cx="1.5" cy="1.5" r="1.1" fill="#fff"/><circle cx="4.5" cy="4.5" r="1.1" fill="#fff"/></pattern>
     <clipPath id="rGlassClip"><path d="M-15 -66 C-17 -40 -13 -20 -11 0 L11 0 C13 -20 17 -40 15 -66 Z"/></clipPath>`;
 
   // ---------- achtergrond: nachtstraat ----------
@@ -213,6 +221,10 @@
       <path class="browR" d="M2 -45 L9 -46" stroke="#5a3510" stroke-width="1.4" stroke-linecap="round"/>
       <ellipse class="mouth" cx="0" cy="-29" rx="2.6" ry="3.4" fill="#4a1f05"/>
       <path class="grin" d="M-5 -31 L5 -31 L4.4 -27 L-4.4 -27 Z" fill="#fff" stroke="#4a1f05" stroke-width="1.2" style="display:none"/>
+      <g class="shorts" style="display:none">
+        <path d="M-13.6 -15 L13.6 -15 L12.6 2.5 L2.2 2.5 L0 -3 L-2.2 2.5 L-12.6 2.5 Z" fill="url(#rDots)" stroke="#7a1015" stroke-width=".8"/>
+        <path d="M-13.8 -16.5 L13.8 -16.5 L13.6 -13.5 L-13.6 -13.5 Z" fill="#fbfbf8" stroke="#bdbdb6" stroke-width=".6"/>
+      </g>
       <g class="outfit" style="display:none">
         <path d="M-15.6 -57 L15.6 -57 L15.3 -51 L-15.3 -51 Z" fill="#fbfbf8" stroke="#cfcfc8" stroke-width=".8"/>
         <path d="M-25 -72 L0 -92 L25 -72 Q0 -67 -25 -72 Z" fill="url(#rStraw)" stroke="#7a5a26" stroke-width="1"/>
@@ -226,7 +238,7 @@
     const armF = { a: line({ stroke: '#efe4cf', 'stroke-width': 3 }, root), b: line({ stroke: '#efe4cf', 'stroke-width': 2.6 }, root) };
     const q = s => body.querySelectorAll(s);
     return { kind: 'beer', root, shadow, LB, LF, armB, armF, body, bubbles, club,
-      outfit: q('.outfit')[0], tail: q('.tail')[0], mouth: q('.mouth')[0], grin: q('.grin')[0],
+      outfit: q('.outfit')[0], shorts: q('.shorts')[0], tail: q('.tail')[0], mouth: q('.mouth')[0], grin: q('.grin')[0],
       eyes: [...q('.eye')], ew: [...q('.ew')], browL: q('.browL')[0], browR: q('.browR')[0],
       L1: 13, L2: 13, hip: 25, hz: 3.3, phase: Math.random() * 6, x: 0, mood: null };
   }
@@ -257,6 +269,86 @@
   beers[1].hz = 3.6; beers[2].hz = 3.1;
   cops.forEach((c, i) => c.hz = 2.3 + i * .11);
   cops[2].heavy = true;   // één agent met een bazooka in de wraak-scène
+
+  // ---------- politiehond (hondenbrigade-scène) ----------
+  function makeDog() {
+    const root = el('g', {}, layerChars);
+    const shadow = el('ellipse', { rx: 26, ry: 4, fill: '#000', opacity: .5 }, layerShadow);
+    const back = el('g', { opacity: .8 }, root);
+    const leg = (p, c, w) => ({ a: line({ stroke: c, 'stroke-width': w }, p), b: line({ stroke: c, 'stroke-width': w * .72 }, p),
+      foot: el('ellipse', { rx: 3.6, ry: 2, fill: '#2a1c10' }, p) });
+    const legs = { hb: leg(back, '#6e4219', 7.5), fb: leg(back, '#7e4c1d', 6.5) };
+    const tail = el('path', { d: 'M0 0 C-8 -1 -15 4 -19 13 C-17 8 -10 3 0 3 Z', fill: '#4a2e14' }, root);
+    const body = el('g', {}, root);
+    body.innerHTML = `
+      <path d="M-28 -33 C-29 -40 -20 -41 -10 -39 C0 -38 8 -42 16 -43 C24 -43 28 -36 26 -28 C25 -22 20 -21 14 -22 C4 -23 -6 -26 -14 -28 C-20 -26 -27 -25 -28 -33 Z" fill="url(#rDog)"/>
+      <path d="M-26 -36 C-16 -41 4 -40 16 -44 L19 -38 C6 -35 -10 -33 -26 -32 Z" fill="#1e1610" opacity=".92"/>
+      <ellipse cx="-20" cy="-30" rx="9" ry="8" fill="#9a5e27" opacity=".7"/>
+      <ellipse cx="17" cy="-31" rx="7" ry="8.5" fill="#b77736" opacity=".6"/>
+      <path d="M-5 -39.5 C3 -41 9 -42.5 15 -43.5 L18 -23 C10 -22.5 2 -23.5 -5 -25.5 Z" fill="#14234a" stroke="#0a1230" stroke-width=".8"/>
+      <path d="M-4.6 -33 L16.4 -34.6 L16.8 -31.4 L-4.4 -29.6 Z" fill="#e8f22e" opacity=".9"/>
+      <text x="5.8" y="-35.6" text-anchor="middle" font-family="Archivo Black, Arial, sans-serif" font-size="4.6" fill="#fff" transform="rotate(-4 5.8 -36)">POLITIE</text>
+      <path d="M12 -42 C15 -50 22 -56 30 -55 L35 -47 C31 -43 27 -37 24 -29 Z" fill="url(#rDog)"/>
+      <path d="M12 -42 C15 -50 22 -56 30 -55 L31 -51 C24 -51 18 -46 15 -40 Z" fill="#1e1610" opacity=".85"/>
+      <path d="M14 -40 C19 -42 24 -41 27 -37" stroke="#b3261e" stroke-width="2.4" fill="none"/>`;
+    const head = el('g', {}, root);
+    head.innerHTML = `
+      <path d="M-4 -4 L-2 -17 Q2 -14 5 -6 Z" fill="#2a1c10"/><path d="M-2 -5 L-1 -13.5 Q1.5 -11 3 -6 Z" fill="#8a5a2e"/>
+      <ellipse cx="0" cy="0" rx="8.5" ry="7" fill="url(#rDog)"/>
+      <path d="M-6 -5 Q0 -8 6 -4 L4 -1 Q-1 -3 -6 -1 Z" fill="#1e1610" opacity=".7"/>
+      <path d="M4 -3.5 L17 -1.8 Q20 -.5 19.5 1.8 L5 3.5 Z" fill="#a86a2e"/>
+      <path d="M6 -3.2 L17 -1.8 Q19.5 -.8 19.5 .8 L7 0 Z" fill="#1e1610" opacity=".9"/>
+      <ellipse cx="18.8" cy="-.4" rx="2.1" ry="1.7" fill="#0b0806"/>
+      <circle cx="4.2" cy="-2.6" r="1.4" fill="#1b0f06"/><circle cx="4.6" cy="-3" r=".45" fill="#fff"/>
+      <g class="jaw"><path d="M4 2.5 L16 2.6 Q16.5 5.2 13.5 5.6 L5 5.4 Z" fill="#7e4c1d"/>
+        <path class="tongue" d="M9 4.5 Q12 9.5 9.5 11 Q7.5 9 8 4.6 Z" fill="#e0697a"/></g>
+      <g class="loot" style="display:none" transform="translate(15 4) rotate(70)">
+        <path d="M-7 -2 L7 -2 L6.4 9 L1.2 9 L0 6 L-1.2 9 L-6.4 9 Z" fill="url(#rDots)" stroke="#7a1015" stroke-width=".6"/>
+        <path d="M-7.2 -3 L7.2 -3 L7 -1 L-7 -1 Z" fill="#fbfbf8"/></g>`;
+    legs.hf = leg(root, '#8a5424', 7.5); legs.ff = leg(root, '#9a5e27', 6.5);
+    const q = s => head.querySelector(s);
+    return { root, shadow, legs, tail, body, head, jaw: q('.jaw'), tongue: q('.tongue'), loot: q('.loot'),
+      x: 0, dx: 0, phase: 0, hz: 2.7, hzMul: 1, brace: 0, pitch: 0, headRot: 0, bite: 0, wag: 0 };
+  }
+  const dog = makeDog();
+  // lokaal hondpunt (lx, ly) naar wereld, met de kanteling van het lijf rond de schoft
+  const dogPt = (lx, ly) => { const a = dog.pitch * R, oy = ly + 32; return [dog.x + lx * cos(a) - oy * sin(a), dog.y - 32 + lx * sin(a) + oy * cos(a)]; };
+  function poseDog(dt) {
+    const d = dog, prev = d.phase;
+    d.phase += dt * d.hz * 2 * Math.PI * d.hzMul * (1 - .85 * d.brace);
+    const p = d.phase, br = d.brace;
+    const bob = (3 * Math.abs(sin(p)) - 1.5) * (1 - br);
+    d.y = GROUND - bob;
+    const pitch = d.pitch + 4 * sin(p) * (1 - br);
+    const save = d.pitch; d.pitch = pitch;
+    const tf = `translate(${d.x.toFixed(1)} ${d.y.toFixed(1)}) rotate(${pitch.toFixed(1)} 0 -32)`;
+    d.body.setAttribute('transform', tf);
+    // galop: voorpoten en achterpoten om en om, binnen een paar ook een beetje verschoven
+    const jit = br ? 3 * sin(p * 9) : 0;
+    const front = (L, off) => {
+      const q = p + off, up = mix(32 * sin(q), 34 + jit, br), bend = mix(55 * Math.max(0, cos(q)), 4, br);
+      const s = dogPt(17, -30), k = pt(s[0], s[1], up, 15), f = pt(k[0], k[1], up - bend, 14);
+      setLine(L.a, s, k); setLine(L.b, k, f); L.foot.setAttribute('cx', (f[0] + 1.5).toFixed(1)); L.foot.setAttribute('cy', Math.min(f[1], GROUND - 1).toFixed(1));
+    };
+    const hind = (L, off) => {
+      const q = p + Math.PI + off, up = mix(22 + 28 * sin(q), 38 + jit, br), bend = mix(58 + 28 * Math.max(0, cos(q)), 40, br);
+      const s = dogPt(-21, -31), k = pt(s[0], s[1], up, 15), f = pt(k[0], k[1], up - bend, 18);
+      setLine(L.a, s, k); setLine(L.b, k, f); L.foot.setAttribute('cx', (f[0] + 1.5).toFixed(1)); L.foot.setAttribute('cy', Math.min(f[1], GROUND - 1).toFixed(1));
+    };
+    front(d.legs.fb, .55); hind(d.legs.hb, .55); front(d.legs.ff, 0); hind(d.legs.hf, 0);
+    const hp = dogPt(31, -51);
+    d.head.setAttribute('transform', `translate(${hp[0].toFixed(1)} ${hp[1].toFixed(1)}) rotate(${(pitch + d.headRot + 3 * sin(p * 2) * (1 - br)).toFixed(1)})`);
+    d.jaw.setAttribute('transform', `rotate(${(d.bite ? 2 : 14 + 6 * sin(p * 2)).toFixed(1)} 5 3)`);
+    show(d.tongue, !d.bite);
+    d.wag += dt * (d.loot.style.display === 'none' ? 9 : 20);
+    const tp = dogPt(-27, -35);
+    d.tail.setAttribute('transform', `translate(${tp[0].toFixed(1)} ${tp[1].toFixed(1)}) rotate(${(pitch - 10 + 18 * sin(d.wag)).toFixed(1)})`);
+    d.pitch = save;
+    d.shadow.setAttribute('cx', (d.x + 2).toFixed(1)); d.shadow.setAttribute('cy', GROUND + 2);
+    if (Math.floor(p / Math.PI) !== Math.floor(prev / Math.PI) && br < .5) puff(d.x - 18, GROUND - 2);
+    if (br > .5 && Math.random() < dt * 14) puff(d.x + 30 + Math.random() * 6, GROUND - 2);   // remmende poten schuiven
+  }
+  const strip = el('path', { fill: 'url(#rDots)', stroke: '#7a1015', 'stroke-width': .7 }, layerFx);
 
   // tekstballon
   const bubble = el('g', { opacity: 0 }, layerTop);
@@ -338,7 +430,7 @@
     const tu = c.tripU;                // undefined = gewoon rennen
     const scramble = tu != null && tu > 1.05 && tu < 1.9 ? 1.9 : 1;
     const stall = tu != null && tu > .1 && tu < 1.05 ? .25 : 1;       // benen stoppen bijna als hij ligt
-    const prev = c.phase; c.phase += dt * c.hz * 2 * Math.PI * scramble * stall; const p = c.phase, hx = c.x;
+    const prev = c.phase; c.phase += dt * c.hz * 2 * Math.PI * scramble * stall * (c.hzMul || 1); const p = c.phase, hx = c.x;
     const bob = 3 * Math.abs(cos(p)) - 1.5, normalLean = 7 + 2 * sin(2 * p);
     const lean = tu == null ? normalLean : tripLean(tu, normalLean);
     const f = tu == null ? 0 : Math.min(1, Math.max(0, (lean - 7) / 81));   // 0 = rechtop, 1 = plat op de buik
@@ -355,6 +447,7 @@
     }
     c.body.setAttribute('transform', `translate(${hx.toFixed(1)} ${(hipY + 1).toFixed(1)}) rotate(${lean.toFixed(1)})`);
     const sh = (ox, oy) => { const l = lean * R; return [hx + ox * cos(l) - oy * sin(l), hipY + 1 + ox * sin(l) + oy * cos(l)]; };
+    c.sh = sh;
     const sl = sh(-14, -34), sr = sh(14, -34);
     if (tu != null && tu < 1.75) {   // armen: opvangen, op de grond steunen, omhoog drukken
       const k = 1.5, w = seg(tu, .08, .3) * (1 - seg(tu, 1.45, 1.75));
@@ -389,6 +482,7 @@
     omgedraaid: { speed: 120, cops: 1, copStyle: 'flee',  copMood: 'bang',  beerStyle: 'boos',     mirror: true,  talk: false },
     wraak:      { speed: 110, cops: 5, copStyle: 'armed', copMood: 'stoer', beerStyle: 'heelbang', mirror: false, talk: true },
     struikel:   { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
+    hond:       { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
   };
   // struikel-scène: het achterste biertje haakt, valt plat, de agent duikt erop af en grijpt mis
   const trip = { state: 'wacht', u: 0 };
@@ -433,7 +527,146 @@
     if (hit(1.25)) { const hx = c.x + 52, hy = GROUND - 118; for (let i = 0; i < 6; i++) drop(hx, hy, '#e8edf3', 1, -40 + Math.random() * 80, -60 - Math.random() * 40); }
     if (u > 2.6 && b.dx === 0 && c.dx === 0) { trip.state = 'klaar'; b.tripU = undefined; c.reach = 0; c.extraLean = 0; beerMood(b, 'bang'); copMood(c, ''); }
   }
+  // hondenbrigade: de hond sprint naar het achterste biertje, bijt in zijn onderbroekje,
+  // wordt een stuk meegesleurd, en houdt het kapotte broekje als buit in zijn bek
+  const hond = { state: 'wacht', u: 0 };
+  function resetHond() {
+    hond.state = 'wacht'; hond.u = 0;
+    Object.assign(dog, { dx: 0, hzMul: 1, brace: 0, pitch: 0, headRot: 0, bite: 0 });
+    show(dog.loot, false); show(strip, false);
+    beers.forEach(b => { b.hzMul = 1; show(b.shorts, false); });
+  }
+  function updateHond(dt) {
+    const b = beers[0], c = cops[0], sp = SCENES.hond.speed;
+    const baseDog = c.x - (c.dx || 0) + 50;
+    if (hond.state === 'wacht' && b.x > W * .36) { hond.state = 'bezig'; hond.u = 0; copMood(c, 'stoer'); }
+    const u0 = hond.u; if (hond.state === 'bezig') hond.u += dt; const u = hond.u;
+    const hit = t => u0 < t && u >= t;
+    if (hond.state === 'bezig') {
+      if (u < .9) {                       // sprinten tot de snuit bij het broekje is
+        dog.hzMul = 1.5;
+        const want = b.x - 58 - baseDog, step = 190 * dt;
+        dog.dx += Math.max(-step, Math.min(step, want - dog.dx));
+        dog.headRot = mix(dog.headRot, -6, dt * 4);
+      } else if (u < 2.5) {               // vastgebeten: biertje sleurt de hond mee
+        if (hit(.9)) { beerMood(b, 'heelbang'); for (let i = 0; i < 3; i++) drop(b.x - 14, GROUND - 22, '#fffaf0', 1.4, -20 - Math.random() * 30, -40 - Math.random() * 40); }
+        dog.bite = 1; dog.hzMul = 1;
+        const pull = seg(u, .9, 1.4);
+        dog.brace = pull; dog.pitch = -9 * pull;
+        dog.headRot = -6 + 14 * sin(u * 34) * pull;        // kop schudden
+        b.hzMul = mix(1, 2, pull);                          // pootjes rennen zich een ongeluk
+        b.dx += sp * (mix(1, .42, pull) - 1) * dt;
+        dog.dx = b.x - 52 - (6 + 20 * pull + 4 * sin(u * 17) * pull) - baseDog;     // broekje rekt uit
+      } else {                            // RITS: broekje scheurt los
+        if (hit(2.5)) {
+          show(b.shorts, false); show(dog.loot, true); show(strip, false);
+          const [mx, my] = dogPt(48, -48);
+          for (let i = 0; i < 10; i++) drop(mx + Math.random() * 10, my, i % 2 ? '#d0222c' : '#ffffff', 1 + Math.random(), -40 + Math.random() * 100, -60 - Math.random() * 70);
+          for (let i = 0; i < 4; i++) puff(dog.x + 10 + i * 8, GROUND - 2);
+        }
+        dog.bite = 1;
+        const v = seg(u, 2.5, 2.75);
+        dog.pitch = mix(-9, -24, v) * (1 - seg(u, 2.75, 3.4));         // valt op zijn kont
+        dog.brace = 1 - seg(u, 2.9, 3.4);
+        dog.headRot = mix(dog.headRot, -14, dt * 5);                    // trots kop omhoog met buit
+        b.hzMul = 1;
+        let vf = mix(1.9, 1, seg(u, 3, 3.6));
+        if (b.dx >= 0) vf = 1;
+        b.dx += sp * (vf - 1) * dt; if (b.dx > 0) b.dx = 0;
+        dog.dx -= 30 * dt * (1 - seg(u, 2.6, 3));                       // stuitert even terug
+        if (u > 2.9) { const st = 70 * dt; dog.dx += Math.max(-st, Math.min(st, -dog.dx)); }
+        if (u > 3.5) beerMood(b, 'bang');
+        if (u > 2.8 && u < 3) copMood(c, '');
+        if (u > 3.6 && b.dx === 0 && Math.abs(dog.dx) < 1) { dog.dx = 0; dog.brace = 0; dog.pitch = 0; hond.state = 'klaar'; }
+      }
+    }
+    dog.x = baseDog + dog.dx;
+    // agent loopt nooit door de hond heen
+    const baseCop = c.x - (c.dx || 0), lim = dog.x - 48 - baseCop;
+    c.dx = Math.min(lim, Math.min(0, (c.dx || 0) + 70 * dt));
+    poseDog(dt);
+    if (hond.state === 'bezig' && u >= .9 && u < 2.5) {     // uitgerekt broekje tussen bek en biertje
+      const [mx, my] = dogPt(48, -48), a = b.sh(-13, -15), z = b.sh(-12.5, 2.5);
+      show(strip, true);
+      strip.setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${(mx + 4).toFixed(1)} ${(my - 3).toFixed(1)} ${mx.toFixed(1)} ${(my - 1.5).toFixed(1)} L${mx.toFixed(1)} ${(my + 2).toFixed(1)} Q${(mx + 4).toFixed(1)} ${(my + 5).toFixed(1)} ${z[0].toFixed(1)} ${z[1].toFixed(1)} Z`);
+    }
+  }
   let scene = 'normaal', base = 40, T = 0, talkT = 0;
+  // ---------- politiehelikopter met zoeklicht (los van de scènes, heel af en toe) ----------
+  // eigen laag over het hele beginscherm, zodat hij boven de knoppen kan vliegen
+  const heliSky = el('svg', { 'aria-hidden': 'true', style: 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible' });
+  (svg.closest('.view') || document.body).appendChild(heliSky);
+  const beamG = el('g', { style: 'mix-blend-mode:screen', opacity: 0 }, heliSky);
+  const beam = el('path', { fill: 'url(#rBeam)' }, beamG);
+  const spot = el('ellipse', { rx: 30, ry: 6, fill: 'url(#rSpot)' }, beamG);
+  const glow = el('ellipse', { rx: 30, ry: 46, fill: 'url(#rSpot)', opacity: .55 }, beamG);
+  const heliG = el('g', { style: 'display:none' }, heliSky);
+  heliG.innerHTML = `
+    <path d="M-14 3 L-60 -1 L-60 -4.5 L-12 -3 Z" fill="url(#rHeli)"/>
+    <path d="M-58 -2 L-65 -16 L-60 -16 L-53 -2 Z" fill="#1c2f5e"/>
+    <path d="M-50 2 L-44 2 L-42 -1 L-49 -1 Z" fill="#1c2f5e"/>
+    <g class="trotor" transform="translate(-61 -8)"><circle r="7.5" fill="#cfd6df" opacity=".18"/><line class="tb" x1="0" y1="-7.5" x2="0" y2="7.5" stroke="#d9dee5" stroke-width="1.6" opacity=".8"/></g>
+    <path d="M-17 -2 C-17 -10 -7 -13 8 -13 C21 -13 30 -5 33 5 C33 14 25 16 10 16 L-12 16 C-19 16 -21 9 -17 -2 Z" fill="url(#rHeli)" stroke="#0a1228" stroke-width=".8"/>
+    <path d="M-17 7 L32.5 7 L32 11 L-16.5 11 Z" fill="url(#rStripe)" opacity=".95"/>
+    <text x="4" y="3.5" text-anchor="middle" font-family="Archivo Black, Arial, sans-serif" font-size="5" fill="#fff">POLITIE</text>
+    <path d="M12 -10.5 C21 -10 28 -4 31 4 L15 4 Z" fill="url(#rHeliGlass)" stroke="#0a1228" stroke-width=".6"/>
+    <path d="M15 -8 C20 -7 24 -4 26 -1" stroke="#fff" stroke-width="1" opacity=".55" fill="none"/>
+    <rect x="-9" y="-17.5" width="22" height="5.5" rx="2.5" fill="#22386b"/>
+    <rect x="1" y="-21" width="2.4" height="4" fill="#2a2e34"/>
+    <ellipse class="rdisc" cx="2" cy="-21.5" rx="52" ry="2.2" fill="#cfd6df" opacity=".18"/>
+    <line class="rotor" y1="-21.5" y2="-21.5" stroke="#1a1d21" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-10 16 L-12 21 M18 16 L20 21" stroke="#2a2e34" stroke-width="1.6"/>
+    <path d="M-17 21 L27 21 Q31 21 32 18" stroke="#2a2e34" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g transform="translate(24 15)"><rect x="-3" y="-1" width="6" height="4" rx="1.5" fill="#3a3f47"/><circle cx="2.5" cy="2" r="2.2" fill="#fffbe0"/></g>
+    <circle class="blink" cx="2" cy="-18.5" r="1.6" fill="#ff3b30"/>
+    <circle class="blink2" cx="-64" cy="-16" r="1.3" fill="#ff3b30"/>`;
+  const hq = s => heliG.querySelector(s);
+  const H_ROTOR = hq('.rotor'), H_TB = hq('.tb'), H_BL = hq('.blink'), H_BL2 = hq('.blink2');
+  const heli = { on: false, t: 0, x: 0, y: 0, k: 0, s: 1 };
+  function startHeli() {
+    Object.assign(heli, { on: true, t: 0, x: -90, y: null, vx: 0, k: Math.random() < .6 ? 0 : 1, tilt: 0, out: 99, lit: 99 });
+    heliG.style.display = '';
+  }
+  function updateHeli(dt) {
+    if (!heli.on) return;
+    const h = heli; h.t += dt;
+    // stage-coördinaten omrekenen naar pixels op het beginscherm
+    const sr = heliSky.getBoundingClientRect(), m = svg.getScreenCTM();
+    if (!m || !sr.width) return;
+    const SW = sr.width, toSky = (x, y) => [m.a * x + m.c * y + m.e - sr.left, m.b * x + m.d * y + m.f - sr.top];
+    const mir = SCENES[scene].mirror, b = beers[h.k];
+    const [bx, gy] = toSky(mir ? W - b.x : b.x, GROUND + 2), k = m.a;
+    const top = toSky(0, 0)[1];
+    if (h.y == null) h.y = top - 150;
+    if (h.lit === 99 && bx > 25 && bx < SW - 60 && h.t > .8) h.lit = h.t;                   // biertje in beeld: licht aan
+    if (h.out === 99 && (bx > SW + 5 || h.t > h.lit + 6 || h.t > 12)) h.out = h.t;          // biertje weg of tijd om: wegvliegen
+    const px = h.x, leaving = h.t > h.out;
+    if (!leaving) {                      // komt binnen en hangt boven het biertje
+      const want = Math.max(40, Math.min(SW - 70, bx - 30));
+      h.x += (want - h.x) * Math.min(1, dt * 1.3);
+      h.y = mix(h.y, top - 65 + 5 * sin(h.t * 1.7), Math.min(1, dt * 1.1));
+    } else { h.x += 230 * dt * seg(h.t, h.out, h.out + .8); h.y -= 40 * dt; }   // en weer weg
+    h.vx = (h.x - px) / Math.max(dt, 1e-3);
+    h.tilt = mix(h.tilt, Math.max(-14, Math.min(14, h.vx * .09)), Math.min(1, dt * 3));
+    heliG.setAttribute('transform', `translate(${h.x.toFixed(1)} ${h.y.toFixed(1)}) rotate(${h.tilt.toFixed(1)}) scale(${h.s})`);
+    const a = h.t * 50;
+    H_ROTOR.setAttribute('x1', (2 - 50 * cos(a)).toFixed(1)); H_ROTOR.setAttribute('x2', (2 + 50 * cos(a)).toFixed(1));
+    H_TB.setAttribute('transform', `rotate(${(h.t * 2900 % 360).toFixed(0)})`);
+    const bl = (h.t % 1) < .12; H_BL.setAttribute('opacity', bl ? 1 : .15); H_BL2.setAttribute('opacity', (h.t + .5) % 1 < .12 ? 1 : .15);
+    // zoeklicht: zoekt eerst heen en weer, dan vast op het biertje
+    const on = seg(h.t, h.lit, h.lit + .4) * (1 - seg(h.t, h.out - .3, h.out + .2));
+    beamG.setAttribute('opacity', (on * (.92 + .08 * sin(h.t * 23))).toFixed(2));
+    if (on > 0) {
+      const tl = h.tilt * R, lx = h.x + h.s * (24 * cos(tl) - 17 * sin(tl)), ly = h.y + h.s * (24 * sin(tl) + 17 * cos(tl));
+      const sx = bx + k * (70 * sin(h.t * 2.6) * (1 - seg(h.t, h.lit + .4, h.lit + 1.6)) + 1.5 * sin(h.t * 5));
+      const sw = k * mix(34, 24, seg(h.t, h.lit + 1.2, h.lit + 2));
+      beam.setAttribute('d', `M${(lx - 2).toFixed(1)} ${ly.toFixed(1)} L${(lx + 2).toFixed(1)} ${ly.toFixed(1)} L${(sx + sw).toFixed(1)} ${gy.toFixed(1)} L${(sx - sw).toFixed(1)} ${gy.toFixed(1)} Z`);
+      spot.setAttribute('cx', sx.toFixed(1)); spot.setAttribute('cy', (gy - 2 * k).toFixed(1)); spot.setAttribute('rx', sw.toFixed(1)); spot.setAttribute('ry', (6 * k).toFixed(1));
+      glow.setAttribute('cx', sx.toFixed(1)); glow.setAttribute('cy', (gy - 42 * k).toFixed(1)); glow.setAttribute('rx', (sw * .9).toFixed(1)); glow.setAttribute('ry', (46 * k).toFixed(1));
+    }
+    if (h.x > SW + 120) { h.on = false; heliG.style.display = 'none'; beamG.setAttribute('opacity', 0); }
+  }
+
   function layout(t) {
     const s = SCENES[scene];
     if (scene === 'omgedraaid') {     // biertjes achteraan met knuppels, agent rent voorop weg
@@ -450,9 +683,11 @@
     }
     beers.forEach(b => b.x += b.dx || 0); cops.forEach(c => c.x += c.dx || 0);
     cops.forEach((c, i) => { const on = i < s.cops; show(c.root, on); show(c.shadow, on); });
+    show(dog.root, scene === 'hond'); show(dog.shadow, scene === 'hond');
   }
   function extent() {
     const xs = [...beers.map(b => b.x), ...cops.slice(0, SCENES[scene].cops).map(c => c.x)];
+    if (scene === 'hond') xs.push(cops[0].x + 50 + dog.dx);
     return [Math.min(...xs) - 60, Math.max(...xs) + 60];
   }
   function applyScene() {
@@ -461,7 +696,8 @@
     cops.forEach(c => copMood(c, s.copMood));
     beers.forEach(b => { beerMood(b, s.beerStyle); b.outfitOn = !!s.outfit; show(b.outfit, b.outfitOn); show(b.tail, b.outfitOn); });
     talkT = 0;
-    resetTrip();
+    resetTrip(); resetHond();
+    if (scene === 'hond') show(beers[0].shorts, true);
   }
   function nextScene() {
     if (scene === 'omgedraaid') scene = 'wraak';
@@ -469,11 +705,13 @@
       const r = Math.random();
       scene = r < KANS_OMGEDRAAID ? 'omgedraaid'
         : r < KANS_OMGEDRAAID + KANS_STRUIKEL ? 'struikel'
-        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_SJAAL ? 'sjaal'
-        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_SJAAL + KANS_MOONWALK ? 'moonwalk' : 'normaal';
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND ? 'hond'
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL ? 'sjaal'
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK ? 'moonwalk' : 'normaal';
     }
     applyScene();
     base = 0; layout(T); base = -extent()[1];   // start net links buiten beeld
+    if (!heli.on && scene !== 'omgedraaid' && Math.random() < KANS_HELI) startHeli();
   }
 
   function resize() {
@@ -492,9 +730,11 @@
     if (scene === 'struikel') updateTrip(dt);
     cops.slice(0, s.cops).forEach(c => poseCop(c, dt, s.copStyle));
     beers.forEach(b => poseBeer(b, dt, s.beerStyle));
+    if (scene === 'hond') updateHond(dt);
+    updateHeli(dt);
     // tekstballon boven de voorste agent
     talkT += dt;
-    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4 && trip.state !== 'bezig';
+    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4 && trip.state !== 'bezig' && hond.state !== 'bezig';
     if (ct >= 1 && ct - dt < 1) nextLine();
     bubble.setAttribute('opacity', on ? 1 : 0);
     const bw = +bubbleBox.getAttribute('width') || 150;
@@ -521,18 +761,21 @@
   function start() { if (running || reduce.matches) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
 
   // Begin met een normale achtervolging, al in beeld.
-  // Testen: zet #scene=moonwalk, #scene=sjaal, #scene=omgedraaid, #scene=wraak of #scene=struikel achter de link.
+  // Testen: zet #scene=moonwalk, #scene=sjaal, #scene=omgedraaid, #scene=wraak, #scene=struikel of #scene=hond achter de link.
+  // De helikopter: #heli.
   const forced = (location.hash.match(/scene=(\w+)/) || [])[1];
   if (forced && SCENES[forced]) scene = forced;
   resize();
   addEventListener('resize', resize);
   applyScene();
-  base = scene === 'wraak' ? 260 : 40;
+  base = scene === 'wraak' ? 260 : scene === 'hond' ? -40 : 40;
   layout(0);
   nextLine();
   if (document.fonts) document.fonts.ready.then(fitBubble);
   if (reduce.matches) frame(0); else start();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+  if (/heli/.test(location.hash)) { base = -170; layout(0); startHeli(); }
   window.chaseStart = start;
+  window.chaseHeli = startHeli;
   window.chaseStep = (secs, step = 1 / 60) => { for (let t = 0; t < secs; t += step) frame(step); };
 })();
