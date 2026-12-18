@@ -43,6 +43,21 @@
   #whoModal .ok{background:var(--gold);color:#14110f}
   #whoModal .skip{background:#ffffff1a;color:var(--ink)}
   .ava{display:inline-block;width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:-7px;margin-right:4px;border:2px solid #14110f;background:#14110f22;font-size:12px;line-height:20px;text-align:center}
+  .posters{display:flex;gap:10px;overflow-x:auto;padding:2px 8px 6px;margin-top:-8px;scrollbar-width:none;justify-content:center}
+  .posters::-webkit-scrollbar{display:none}
+  .poster{flex:none;width:54px;padding:11px 4px 4px;position:relative;text-align:center;color:#3b2410;
+    background:radial-gradient(circle at 30% 20%,#f6e7c1,#e6cf98 70%,#cfb173);border-radius:2px;
+    box-shadow:0 4px 8px #0009,inset 0 0 10px #8a5a2a55;transform-origin:50% 3px;transform:rotate(var(--r,0deg));animation:swing 5s ease-in-out infinite}
+  .poster::before{content:'';position:absolute;left:50%;top:3px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a7a,#b3261e 60%,#5e0f0a);box-shadow:0 1px 2px #000a}
+  .poster .pw{font:14px/1 Bangers,sans-serif;letter-spacing:1px}
+  .poster img{display:block;width:44px;height:44px;margin:3px auto 3px;object-fit:cover;filter:sepia(.45) contrast(1.05);border:2px solid #3b2410}
+  .poster .pn{font:700 9px/1.1 Archivo,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase}
+  .poster .pr{font:7px/1.2 Archivo,sans-serif;opacity:.75;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
+  @keyframes swing{0%,100%{transform:rotate(var(--r,0deg))}50%{transform:rotate(calc(var(--r,0deg) * -.4))}}
+  @media (prefers-reduced-motion:reduce){.poster{animation:none}}
+  #home.hasPosters h1{font-size:clamp(32px,9.5vw,50px);padding-top:38px}
+  #home.hasPosters{gap:10px}
+  .who .ava{display:none}
   .whoNav .ava{border-color:var(--gold);width:30px;height:30px;vertical-align:-10px;line-height:26px}`;
   document.head.appendChild(css);
 
@@ -53,7 +68,29 @@
 
   document.querySelectorAll('#choices .choice').forEach((b, i) => {
     const s = document.createElement('span'); s.className = 'who'; s.id = 'who' + i; b.appendChild(s);
+    const w = document.createElement('div'); w.className = 'posters'; w.id = 'posters' + i; w.hidden = true; b.after(w);
   });
+
+  // wanted-posters: selfie + naam van wie er nu is, hangend onder de knop
+  function posters(i, list) {
+    const box = $('posters' + i); if (!box) return;
+    const withFoto = list.filter(n => typeof n === 'object' && n.foto);
+    const key = withFoto.map(n => n.name + n.foto.length).join('|');
+    if (box.dataset.key === key) return;
+    box.dataset.key = key; box.textContent = '';
+    box.hidden = !withFoto.length;
+    $('home').classList.toggle('hasPosters', !!document.querySelector('.posters:not([hidden])'));
+    withFoto.forEach((n, k) => {
+      const p = document.createElement('div'); p.className = 'poster';
+      p.style.setProperty('--r', ((k % 2 ? 1 : -1) * (2 + (n.name.length % 3))) + 'deg');
+      p.style.animationDelay = (-k * .7) + 's';
+      const h = document.createElement('div'); h.className = 'pw'; h.textContent = 'WANTED';
+      const img = document.createElement('img'); img.src = n.foto; img.alt = '';
+      const nm = document.createElement('div'); nm.className = 'pn'; nm.textContent = n.name.replace(/ \(jij\)$/, '');
+      const rw = document.createElement('div'); rw.className = 'pr'; rw.textContent = 'Op locatie';
+      p.append(h, img, nm, rw); box.append(p);
+    });
+  }
 
   const navLine = document.createElement('p');
   navLine.className = 'whoNav'; navLine.id = 'whoNav';
@@ -120,7 +157,7 @@
 
   function paint() {
     const c = current();
-    PLACES.forEach((_, i) => { const el = $('who' + i); if (el) fill(el, [['Op locatie:', c[i].er], ['Onderweg:', c[i].onderweg]]); });
+    PLACES.forEach((_, i) => { const el = $('who' + i); if (el) fill(el, [['Op locatie:', c[i].er], ['Onderweg:', c[i].onderweg]]); posters(i, c[i].er); });
     $('whoName').textContent = name ? '👤 ' + name : '👤 Naam invullen';
     $('whoLeave').hidden = !(name && mine.state === 'er');
     const nameEl = $('navName'), i = PLACES.indexOf(nameEl && nameEl.textContent);
