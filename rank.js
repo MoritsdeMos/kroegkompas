@@ -126,12 +126,14 @@
       tx.append(bar, el('div', 'mynext', inf.next ? 'Nog ' + inf.need + (inf.need === 1 ? ' bezoek' : ' bezoeken') + ' tot ' + inf.next : 'Hoogste rang bereikt!'));
       card.append(tx); body.append(card);
     }
+    if (window.duel) body.append(duel.card());
     if (!list.length) {
       body.append(el('p', 'rempty', 'Nog niemand op locatie geweest dit jaar. Wie wordt de eerste?'));
     } else {
       const leaders = list.filter(p => p.pos === 1);
       const c = el('div', 'champ'); c.innerHTML = CROWN;
       c.append(el('div', 'lbl', (leaders.length > 1 ? 'Gedeeld bovenaan' : 'Bovenaan') + (leaders.length === 1 ? ' · ' + info(leaders[0].name).rank : '')));
+      if (leaders.length === 1 && window.duel) { const tg = duel.tag(leaders[0].name); if (tg) c.append(tg); }
       c.append(el('div', 'nm', leaders.map(p => p.name + (streak(p.name) ? ' 🔥' + streak(p.name) : '')).join(' & ')));
       c.append(el('div', 'pt', keer(leaders[0].total) + ' op locatie'));
       if (leaders.length === 1) c.append(el('div', 'sub', split(leaders[0])));
@@ -148,6 +150,7 @@
           const nmEl = el('span', 'nm');
           const inf = info(p.name);
           nmEl.innerHTML = badge(inf.level, 18);
+          const tg = window.duel && duel.tag(p.name); if (tg) nmEl.prepend(tg, ' ');
           nmEl.append(' ', el('span', 'rk', inf.rank), ' ' + p.name + (p.id === who.id ? ' (jij)' : '') + (streak(p.name) ? '  🔥' + streak(p.name) : ''));
           w.append(nmEl);
           w.append(el('span', 'sub', split(p)));
@@ -178,6 +181,7 @@
     const year = thisYear();
     $('home').hidden = true; sec.hidden = false; sec.scrollTop = 0;
     draw(null, null, year);
+    if (window.duel) duel.reload(true);
     try {
       const [list, prev] = await Promise.all([load(year), load(year - 1).catch(() => [])]);
       if (!sec.hidden) draw(list, prev, year);
@@ -289,6 +293,7 @@
     info, badge, ranks: RANKS,
     streak,
     rename() { const n = who.name(); if (n) patch({ name: n }); },
+    redraw() { if (!sec.hidden && lastDraw && lastDraw[0]) draw(...lastDraw); },
     open
   };
   if (location.hash === '#ranglijst') open();

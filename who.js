@@ -80,7 +80,7 @@
   function posters(i, list) {
     const box = $('posters' + i); if (!box) return;
     const withFoto = list.filter(n => typeof n === 'object' && n.foto);
-    const key = withFoto.map(n => n.name + n.foto.length + (window.rank && rank.streak ? rank.streak(n.name) + '/' + rank.info(n.name).level : '')).join('|');
+    const key = withFoto.map(n => n.name + n.foto.length + (window.rank && rank.streak ? rank.streak(n.name) + '/' + rank.info(n.name).level : '') + (window.duel ? duel.title(n.name) : '')).join('|');
     if (box.dataset.key === key) return;
     box.dataset.key = key; box.textContent = '';
     box.hidden = !withFoto.length;
@@ -96,7 +96,8 @@
       const st = window.rank && rank.streak ? rank.streak(n.name) : 0;
       if (st) { const f = document.createElement('span'); f.className = 'pflame'; f.textContent = '🔥' + st; p.append(f); }
       const rw = document.createElement('div'); rw.className = 'pr'; rw.textContent = 'Op locatie';
-      p.append(h, img, nm, rw); box.append(p);
+      const tg = window.duel && duel.tag(n.name);
+      p.append(h, img); if (tg) p.append(tg); p.append(nm, rw); box.append(p);
     });
   }
 
@@ -145,6 +146,7 @@
           el.append(f);
           n = n.name;
         }
+        const tg = window.duel && duel.tag(n); if (tg) el.append(tg);
         const b = document.createElement('b'); b.textContent = n; el.append(b);
         if (window.rank && rank.info) { const inf = rank.info(n), bw = document.createElement('span'); bw.className = 'rbw'; bw.title = inf.rank; bw.innerHTML = rank.badge(inf.level, 16); el.append(bw); }
         const st = window.rank && rank.streak ? rank.streak(n) : 0;
