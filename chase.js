@@ -21,7 +21,7 @@
   const LINES = [
     'Stoute biertjes!',
     'Kom naar papa!',
-    '600GB bier downloaden',
+    '3 Terabyte bier downloaden',
     'Kut.. zwembandjes vergeten',
     'Boze sessie aan de bar',
     'Tettergenocide',
