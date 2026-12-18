@@ -32,6 +32,7 @@
   const KANS_MOONWALK = 0.30;
   const KANS_SJAAL = 0.15;        // biertjes met rijsthoed en witte sjaal
   const KANS_OMGEDRAAID = 0.15;   // daarna volgt altijd de wraak van de 5 agenten
+  const KANS_STRUIKEL = 0.15;     // achterste biertje struikelt, wordt bijna gepakt, krabbelt op
 
   const defs = el('defs', {}, svg);
   defs.innerHTML = `
@@ -246,9 +247,9 @@
     const e = el('circle', { cx: x, cy: y, r: 2, fill: '#8a8076', opacity: .4 }, layerFx);
     fx.push({ e, x, y, vx: -20 - Math.random() * 10, vy: -6 - Math.random() * 6, r: 2, gr: 12, life: .7, t: 0, kind: 'puff' });
   }
-  function drop(x, y, color, size) {
+  function drop(x, y, color, size, vx, vy) {
     const e = el('circle', { cx: x, cy: y, r: size, fill: color }, layerFx);
-    fx.push({ e, x, y, vx: -30 - Math.random() * 40, vy: -40 - Math.random() * 50, r: size, gr: 0, life: 1.2, t: 0, kind: 'drop' });
+    fx.push({ e, x, y, vx: vx ?? -30 - Math.random() * 40, vy: vy ?? -40 - Math.random() * 50, r: size, gr: 0, life: 1.2, t: 0, kind: 'drop' });
   }
 
   const cops = Array.from({ length: 5 }, makeCop);
@@ -284,7 +285,7 @@
       gb = first ? slide : toe; gf = first ? toe : slide; bob = 1.5 * sin(2 * p); lean = -3;
     } else {
       gb = gait(p + Math.PI); gf = gait(p);
-      bob = 5 * Math.abs(cos(p)) - 2.5; lean = 12 + 2 * sin(2 * p) + (style === 'flee' ? 5 : 0);
+      bob = 5 * Math.abs(cos(p)) - 2.5; lean = 12 + 2 * sin(2 * p) + (style === 'flee' ? 5 : 0) + (c.extraLean || 0);
     }
     const hipY = GROUND - c.hip - bob;
     poseLeg(c.LB, hx - 2, hipY, gb, c.L1, c.L2); poseLeg(c.LF, hx + 2, hipY, gf, c.L1, c.L2);
@@ -306,8 +307,9 @@
       poseArm(c.AB, s[0] - 2, s[1], 55, 40, 21, 19);
       hf = poseArm(c.AF, s[0] + 2, s[1], 75 + 3 * sin(p), 15, 21, 19);
     } else {                         // normaal: één arm pompt, andere reikt met handboeien
-      poseArm(c.AB, s[0] - 2, s[1], 50 * sin(p), 85 - 25 * sin(p), 21, 19);
-      hf = poseArm(c.AF, s[0] + 2, s[1], 95 + 8 * sin(p * .5), -10 + 8 * sin(p), 21, 19);
+      const g = c.reach || 0;          // bij de struikel-scène: arm helemaal vooruit gestrekt
+      poseArm(c.AB, s[0] - 2, s[1], 50 * sin(p) * (1 - .6 * g) - 20 * g, 85 - 25 * sin(p), 21, 19);
+      hf = poseArm(c.AF, s[0] + 2, s[1], (95 + 8 * sin(p * .5)) * (1 - g) + (78 + 4 * sin(p * 3)) * g, (-10 + 8 * sin(p)) * (1 - g) + 2 * g, 21, 19);
     }
     const heavy = style === 'armed' && c.heavy;
     show(c.cuffs, style === 'run'); show(c.gun, style === 'armed' && !heavy); show(c.bazooka, heavy);
@@ -319,14 +321,48 @@
     c.shadow.setAttribute('cx', (hx + 4).toFixed(1)); c.shadow.setAttribute('cy', GROUND + 2); c.shadow.setAttribute('rx', (30 - bob).toFixed(1));
     if (style !== 'moon' && Math.floor(p / Math.PI) !== Math.floor(prev / Math.PI)) puff(hx + 8, GROUND - 2);
   }
+  const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const seg = (u, a, b) => sm((u - a) / (b - a));
+  const mix = (a, b, w) => a + (b - a) * w;
+  const mixG = (g1, g2, w) => ({ thigh: mix(g1.thigh, g2.thigh, w), knee: mix(g1.knee, g2.knee, w), ankle: mix(g1.ankle || 0, g2.ankle || 0, w) });
+  // struikelen: hoek van het glas (graden voorover) over de tijd u sinds de struikeling
+  function tripLean(u, normal) {
+    let a = 7 + 18 * seg(u, 0, .13);                                  // voet blijft haken, romp schiet naar voren
+    const fall = Math.min(1, Math.max(0, (u - .13) / .29)); a += 63 * fall * fall;   // vallen versnelt
+    a += 6 * sin(Math.PI * seg(u, .42, .58));                         // klap op de grond, veert even na
+    a -= 55 * seg(u, 1.1, 1.42);                                      // op de armpjes omhoog drukken
+    a -= 18 * seg(u, 1.42, 1.7);                                      // en weer vooroverleunend sprinten
+    return mix(a, normal, seg(u, 1.75, 2.3));
+  }
   function poseBeer(c, dt, style) {
-    const prev = c.phase; c.phase += dt * c.hz * 2 * Math.PI; const p = c.phase, hx = c.x;
-    const bob = 3 * Math.abs(cos(p)) - 1.5, hipY = GROUND - c.hip - bob, lean = 7 + 2 * sin(2 * p);
-    poseLeg(c.LB, hx - 4, hipY, gait(p + Math.PI), c.L1, c.L2); poseLeg(c.LF, hx + 4, hipY, gait(p), c.L1, c.L2);
+    const tu = c.tripU;                // undefined = gewoon rennen
+    const scramble = tu != null && tu > 1.05 && tu < 1.9 ? 1.9 : 1;
+    const stall = tu != null && tu > .1 && tu < 1.05 ? .25 : 1;       // benen stoppen bijna als hij ligt
+    const prev = c.phase; c.phase += dt * c.hz * 2 * Math.PI * scramble * stall; const p = c.phase, hx = c.x;
+    const bob = 3 * Math.abs(cos(p)) - 1.5, normalLean = 7 + 2 * sin(2 * p);
+    const lean = tu == null ? normalLean : tripLean(tu, normalLean);
+    const f = tu == null ? 0 : Math.min(1, Math.max(0, (lean - 7) / 81));   // 0 = rechtop, 1 = plat op de buik
+    const hipY = mix(GROUND - c.hip - bob, GROUND - 16, f);
+    if (tu == null) { poseLeg(c.LB, hx - 4, hipY, gait(p + Math.PI), c.L1, c.L2); poseLeg(c.LF, hx + 4, hipY, gait(p), c.L1, c.L2); }
+    else {
+      // liggend: benen achter zich, trappelen een beetje; bij opstaan weer rengang
+      const kick = tu > .45 && tu < 1.1 ? 1 : 0;
+      const lieB = { thigh: -78 + 6 * kick * sin(tu * 13), knee: 28 + 22 * kick * Math.max(0, sin(tu * 13)), ankle: 0 };
+      const lieF = { thigh: -70 + 6 * kick * sin(tu * 13 + 2), knee: 40 + 22 * kick * Math.max(0, sin(tu * 13 + 2)), ankle: 0 };
+      const hook = tu < .13 ? { thigh: -25, knee: 10, ankle: 20 } : null;   // achterste voet blijft achter de stoeprand haken
+      poseLeg(c.LB, hx - 4, hipY, hook && tu < .13 ? mixG(gait(p + Math.PI), hook, seg(tu, 0, .08)) : mixG(gait(p + Math.PI), lieB, f), c.L1, c.L2);
+      poseLeg(c.LF, hx + 4, hipY, mixG(gait(p), lieF, f), c.L1, c.L2);
+    }
     c.body.setAttribute('transform', `translate(${hx.toFixed(1)} ${(hipY + 1).toFixed(1)}) rotate(${lean.toFixed(1)})`);
     const sh = (ox, oy) => { const l = lean * R; return [hx + ox * cos(l) - oy * sin(l), hipY + 1 + ox * sin(l) + oy * cos(l)]; };
     const sl = sh(-14, -34), sr = sh(14, -34);
-    if (style === 'boos') {           // knuppel boven het hoofd zwaaien
+    if (tu != null && tu < 1.75) {   // armen: opvangen, op de grond steunen, omhoog drukken
+      const k = 1.5, w = seg(tu, .08, .3) * (1 - seg(tu, 1.45, 1.75));
+      const braceUp = tu < .45 ? 118 : tu < 1.1 ? 28 : mix(28, 4, seg(tu, 1.1, 1.35));
+      const braceFore = tu < .45 ? -25 : tu < 1.1 ? 35 : mix(35, 10, seg(tu, 1.1, 1.35));
+      poseArm(c.armB, sl[0], sl[1], mix(-150 + 25 * sin(p * k), braceUp - 8, w), mix(-40 + 30 * sin(p * k + 1), braceFore, w), 10, 9);
+      poseArm(c.armF, sr[0], sr[1], mix(150 + 25 * sin(p * k + 2), braceUp, w), mix(40 + 30 * sin(p * k + 3), braceFore, w), 10, 9);
+    } else if (style === 'boos') {           // knuppel boven het hoofd zwaaien
       poseArm(c.armB, sl[0], sl[1], 55 * sin(p), 80, 10, 9);
       const h = poseArm(c.armF, sr[0], sr[1], 160 + 25 * sin(p * 1.4), 15, 10, 9);
       c.club.setAttribute('transform', `translate(${h[0].toFixed(1)} ${h[1].toFixed(1)}) rotate(${(25 + 35 * sin(p * 1.4)).toFixed(1)})`);
@@ -352,7 +388,51 @@
     sjaal:      { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true, outfit: true },
     omgedraaid: { speed: 120, cops: 1, copStyle: 'flee',  copMood: 'bang',  beerStyle: 'boos',     mirror: true,  talk: false },
     wraak:      { speed: 110, cops: 5, copStyle: 'armed', copMood: 'stoer', beerStyle: 'heelbang', mirror: false, talk: true },
+    struikel:   { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
   };
+  // struikel-scène: het achterste biertje haakt, valt plat, de agent duikt erop af en grijpt mis
+  const trip = { state: 'wacht', u: 0 };
+  function resetTrip() {
+    trip.state = 'wacht'; trip.u = 0;
+    beers.forEach(b => { b.dx = 0; b.tripU = undefined; });
+    cops.forEach(c => { c.dx = 0; c.reach = 0; c.extraLean = 0; });
+  }
+  function updateTrip(dt) {
+    const b = beers[0], c = cops[0], sp = SCENES.struikel.speed;
+    if (trip.state === 'wacht') {
+      if (b.x > W * .45) { trip.state = 'bezig'; trip.u = 0; beerMood(b, 'heelbang'); }
+      return;
+    }
+    if (trip.state !== 'bezig') return;
+    const u0 = trip.u; trip.u += dt; const u = trip.u;
+    b.tripU = u;
+    // snelheid van het biertje: remt af, ligt stil, sprint daarna harder dan de rest om bij te komen
+    let vf = 1 - seg(u, .08, .45);
+    if (u > 1.1) vf = mix(0, 1.9, seg(u, 1.1, 1.6));
+    if (u > 1.6 && b.dx >= 0) vf = 1;
+    b.dx += sp * (vf - 1) * dt;
+    if (u > 1.6 && b.dx > 0) b.dx = 0;
+    // agent: versnelt, strekt zijn arm met de handboeien, duikt naar de benen ... en mist
+    const baseCop = c.x - c.dx;
+    if (u > .35 && u < 1.25) {
+      const want = b.x - 62 - baseCop, step = 170 * dt;
+      c.dx += Math.max(-step, Math.min(step, want - c.dx));
+    } else if (u >= 1.25) c.dx = Math.max(0, c.dx - 110 * dt);   // grijpt mis en verliest vaart
+    if (u > .35) c.dx = Math.min(c.dx, b.x - 58 - baseCop);        // nooit door het biertje heen
+    c.reach = seg(u, .55, .95) * (1 - seg(u, 1.35, 1.8));
+    c.extraLean = 16 * seg(u, .6, 1.0) + 10 * sin(Math.PI * seg(u, 1.25, 1.75)) - 16 * seg(u, 1.4, 1.9);
+    copMood(c, u > .5 && u < 1.25 ? 'stoer' : u >= 1.25 && u < 2.2 ? 'bang' : '');
+    // effecten op de belangrijke momenten
+    const hit = t => u0 < t && u >= t;
+    if (hit(.42)) {   // klap: stof en schuim dat naar voren spat
+      for (let i = 0; i < 5; i++) puff(b.x + 5 + i * 12, GROUND - 2);
+      for (let i = 0; i < 9; i++) drop(b.x + 60 + Math.random() * 14, GROUND - 14 - Math.random() * 8, '#fffaf0', 1.3 + Math.random() * 1.6, 30 + Math.random() * 110, -50 - Math.random() * 90);
+      for (let i = 0; i < 4; i++) drop(b.x + 50, GROUND - 10, '#f4a52a', 1.2 + Math.random(), 20 + Math.random() * 80, -30 - Math.random() * 60);
+    }
+    if (hit(1.12)) for (let i = 0; i < 3; i++) puff(b.x - 10 + i * 14, GROUND - 2);
+    if (hit(1.25)) { const hx = c.x + 52, hy = GROUND - 118; for (let i = 0; i < 6; i++) drop(hx, hy, '#e8edf3', 1, -40 + Math.random() * 80, -60 - Math.random() * 40); }
+    if (u > 2.6 && b.dx === 0 && c.dx === 0) { trip.state = 'klaar'; b.tripU = undefined; c.reach = 0; c.extraLean = 0; beerMood(b, 'bang'); copMood(c, ''); }
+  }
   let scene = 'normaal', base = 40, T = 0, talkT = 0;
   function layout(t) {
     const s = SCENES[scene];
@@ -368,6 +448,7 @@
       beers[1].x = base + gap + 55 + 8 * sin(t * 1.7 + 1);
       beers[2].x = base + gap + 108 + 10 * sin(t * 1.3 + 2);
     }
+    beers.forEach(b => b.x += b.dx || 0); cops.forEach(c => c.x += c.dx || 0);
     cops.forEach((c, i) => { const on = i < s.cops; show(c.root, on); show(c.shadow, on); });
   }
   function extent() {
@@ -380,14 +461,16 @@
     cops.forEach(c => copMood(c, s.copMood));
     beers.forEach(b => { beerMood(b, s.beerStyle); b.outfitOn = !!s.outfit; show(b.outfit, b.outfitOn); show(b.tail, b.outfitOn); });
     talkT = 0;
+    resetTrip();
   }
   function nextScene() {
     if (scene === 'omgedraaid') scene = 'wraak';
     else {
       const r = Math.random();
       scene = r < KANS_OMGEDRAAID ? 'omgedraaid'
-        : r < KANS_OMGEDRAAID + KANS_SJAAL ? 'sjaal'
-        : r < KANS_OMGEDRAAID + KANS_SJAAL + KANS_MOONWALK ? 'moonwalk' : 'normaal';
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL ? 'struikel'
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_SJAAL ? 'sjaal'
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_SJAAL + KANS_MOONWALK ? 'moonwalk' : 'normaal';
     }
     applyScene();
     base = 0; layout(T); base = -extent()[1];   // start net links buiten beeld
@@ -406,11 +489,12 @@
     const s = SCENES[scene];
     base += s.speed * dt;
     layout(T);
+    if (scene === 'struikel') updateTrip(dt);
     cops.slice(0, s.cops).forEach(c => poseCop(c, dt, s.copStyle));
     beers.forEach(b => poseBeer(b, dt, s.beerStyle));
     // tekstballon boven de voorste agent
     talkT += dt;
-    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4;
+    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4 && trip.state !== 'bezig';
     if (ct >= 1 && ct - dt < 1) nextLine();
     bubble.setAttribute('opacity', on ? 1 : 0);
     const bw = +bubbleBox.getAttribute('width') || 150;
@@ -437,7 +521,7 @@
   function start() { if (running || reduce.matches) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
 
   // Begin met een normale achtervolging, al in beeld.
-  // Testen: zet #scene=moonwalk, #scene=sjaal, #scene=omgedraaid of #scene=wraak achter de link.
+  // Testen: zet #scene=moonwalk, #scene=sjaal, #scene=omgedraaid, #scene=wraak of #scene=struikel achter de link.
   const forced = (location.hash.match(/scene=(\w+)/) || [])[1];
   if (forced && SCENES[forced]) scene = forced;
   resize();
@@ -450,4 +534,5 @@
   if (reduce.matches) frame(0); else start();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
   window.chaseStart = start;
+  window.chaseStep = (secs, step = 1 / 60) => { for (let t = 0; t < secs; t += step) frame(step); };
 })();
