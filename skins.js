@@ -203,5 +203,48 @@
     if (s.over) c.body.appendChild(frag(s.over));
     if (s.cuffs) c.cuffs.innerHTML = s.cuffs;
   }
-  window.kkSkins = { list: SKINS, apply };
+
+  // ---------- aankomstscherm (party.js): dezelfde skins op de agent met het pilsje ----------
+  // rig = { cop, torso, head, armF:[a,b], armB:[a,b], legs:[achter, voor], hands:[achter-ellips, voor-groep], elbow, cuff }
+  // Torso-lokaal is gelijk aan de achtervolging (heup 0,0; hoofd op 1,-84), dus de tekeningen passen 1-op-1.
+  function partyParts(r) {
+    const b = r.torso.children, h = r.head.children;
+    return { torso: b[0], stripe: b[2], belt: b[3], holster: b[4], pouch: b[5], radio: b[6], badge: b[7], collar: b[8],
+      stache: h[4], cap: [h[9], h[10], h[11], h[12]], capDome: h[9], capStripe: h[11], capBadge: h[12] };
+  }
+  function applyParty(r, defs, level) {
+    if (!r.orig) {
+      const P = partyParts(r), get = (e, a) => [e, a, e.getAttribute(a)];
+      r.orig = { P, attrs: [get(P.torso, 'fill'), get(P.collar, 'fill'), get(P.capDome, 'fill'),
+        ...r.armF.concat(r.armB).map(e => get(e, 'fill')), ...r.legs.map(e => get(e, 'stroke')),
+        get(r.hands[0], 'fill'), get(r.elbow, 'fill'), get(r.cuff, 'stroke'), ...[...r.hands[1].querySelectorAll('ellipse,g')].map(e => get(e, 'fill'))] };
+    }
+    r.cop.querySelectorAll('.skinx').forEach(e => e.remove());
+    r.orig.attrs.forEach(([e, a, v]) => v == null ? e.removeAttribute(a) : e.setAttribute(a, v));
+    const P = r.orig.P;
+    Object.values(P).flat().forEach(e => e.style.display = '');
+    const s = SKINS[level];
+    if (!s || !level) return;
+    if (s.defs && !defs.querySelector('#' + s.defs.match(/id="([^"]+)"/)[1])) defs.insertAdjacentHTML('beforeend', s.defs);
+    (s.hide || []).forEach(k => [].concat(P[k]).forEach(e => e.style.display = 'none'));
+    if (s.uni) P.torso.setAttribute('fill', s.uni);
+    if (s.collar) P.collar.setAttribute('fill', s.collar);
+    if (s.capTop) P.capDome.setAttribute('fill', s.capTop);
+    if (s.capDome) P.capDome.setAttribute('fill', s.capDome);
+    if (s.arm) { r.armF.forEach(e => e.setAttribute('fill', s.arm)); r.elbow.setAttribute('fill', s.arm); r.cuff.setAttribute('stroke', s.armBack || s.arm); }
+    if (s.armBack) r.armB.forEach(e => e.setAttribute('fill', s.armBack));
+    if (s.legs) r.legs[1].setAttribute('stroke', s.legs[1]);
+    if (s.legBack) r.legs[0].setAttribute('stroke', s.legBack);
+    if (s.hand) { r.hands[0].setAttribute('fill', s.hand); r.hands[1].querySelectorAll('ellipse,g').forEach(e => e.setAttribute('fill', s.hand)); }
+    if (s.under) { const u = frag(s.under); u.setAttribute('transform', 'translate(0 -60)'); r.cop.insertBefore(u, r.cop.firstChild); }
+    if (s.over) {
+      const o = frag(s.over);
+      // hoofddeksel en bril bewegen mee met het hoofd (slok nemen), de rest blijft op de romp
+      [...o.children].filter(e => e.getAttribute('transform') === 'translate(1 -84)').forEach(g => {
+        const hg = document.createElementNS(NS, 'g'); hg.setAttribute('class', 'skinx'); hg.innerHTML = g.innerHTML; r.head.appendChild(hg); g.remove();
+      });
+      r.torso.appendChild(o);
+    }
+  }
+  window.kkSkins = { list: SKINS, apply, applyParty };
 })();

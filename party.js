@@ -462,8 +462,18 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let raf = null, t0 = 0;
   function loop(now) { draw((now - t0) / 1000); raf = requestAnimationFrame(loop); }
+  // agent-skin volgens jouw rang (skins.js); test met #skin=0..7
+  const rig = { cop, torso: cop.querySelector(':scope > g[transform="translate(0 -60)"]'), head,
+    armF: [armF.a.g, armF.b.g], armB: [armB.a.g, armB.b.g], legs: [...cop.querySelectorAll(':scope > path')].slice(0, 2), hands: [handB, handF], elbow: elbowShade, cuff: cuffF };
+  function skin() {
+    if (!window.kkSkins || !kkSkins.applyParty) return;
+    let l = (location.hash.match(/skin=(\d)/) || [])[1];
+    if (l == null) try { l = localStorage.getItem('kkSkin'); } catch (e) {}
+    kkSkins.applyParty(rig, svg.querySelector('defs'), +l || 0);
+  }
   window.partyScene = {
-    start(v) { variant = v || null; owl.style.display = variant === 'laurentius' ? '' : 'none'; feathers.forEach(f => f.setAttribute('opacity', 0)); layout(); if (reduce.matches) { draw(1); return; } t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+    skin(l) { if (window.kkSkins) kkSkins.applyParty(rig, svg.querySelector('defs'), l); },
+    start(v) { skin(); variant = v || null; owl.style.display = variant === 'laurentius' ? '' : 'none'; feathers.forEach(f => f.setAttribute('opacity', 0)); layout(); if (reduce.matches) { draw(1); return; } t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
     stop() { cancelAnimationFrame(raf); raf = null; },
     at(t, v) { if (v !== undefined) { variant = v; owl.style.display = v === 'laurentius' ? '' : 'none'; } layout(); draw(t); },   // voor schermafbeeldingen
   };
