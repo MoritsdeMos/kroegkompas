@@ -198,6 +198,159 @@
   }
   const perps = [makePerp(), makePerp(), makePerp()];
 
+
+  // ---------- Laurentius: uil met das vliegt in, landt op de lamp en proost mee ----------
+  const owl = el('g', { style: 'display:none' }, actors);
+  owl.innerHTML = `<defs>
+    <linearGradient id="poB" x1="0" x2="1"><stop offset="0" stop-color="#5b3a22"/><stop offset=".55" stop-color="#8a5a34"/><stop offset="1" stop-color="#5f3d24"/></linearGradient>
+    <radialGradient id="poC" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#f0dcb8"/><stop offset="1" stop-color="#c9a878"/></radialGradient>
+    <radialGradient id="poI" cx=".4" cy=".4" r=".6"><stop offset="0" stop-color="#ffd85a"/><stop offset="1" stop-color="#e08a0b"/></radialGradient>
+    <linearGradient id="poBeer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7b733"/><stop offset="1" stop-color="#c2700a"/></linearGradient>
+    <linearGradient id="poW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4a2c"/><stop offset="1" stop-color="#3c2414"/></linearGradient>
+  </defs>`;
+  const owlBody = el('g', {}, owl);
+  const owlWingBack = el('g', {}, owlBody);           // gespreide vleugels (vlucht) achter het lijf
+  const flyWing = side => {
+    const g = el('g', {}, owlWingBack);
+    return { g, p: el('path', { fill: 'url(#poW)', stroke: '#2a180c', 'stroke-width': .6 }, g),
+      bars: el('path', { fill: 'none', stroke: '#c9a878', 'stroke-width': .7, opacity: .55 }, g), side };
+  };
+  const flyL = flyWing(-1), flyR = flyWing(1);
+  owlBody.insertAdjacentHTML('beforeend', `
+    <path d="M17 56 C12 44 14 32 30 30 C46 32 48 44 43 56 Z" fill="url(#poB)"/>
+    <path d="M22 55 C19 46 22 38 30 37 C38 38 41 46 38 55 Z" fill="url(#poC)"/>
+    <g stroke="#8a6a44" stroke-width="1" fill="none" opacity=".8"><path d="M26 42 q2 2 4 0 q2 2 4 0"/><path d="M24 47 q2 2 4 0 q2 2 4 0 q2 2 4 0"/><path d="M26 52 q2 2 4 0 q2 2 4 0"/></g>
+    <path d="M28.4 35.6 L31.6 35.6 L31 38.6 L29 38.6 Z" fill="#7a1418"/>`);
+  const owlTie = el('g', {}, owlBody);
+  owlTie.innerHTML = `<path d="M29 38.6 L31 38.6 L32.3 48.5 L30 51 L27.7 48.5 Z" fill="#a51c22"/>
+    <path d="M28.4 42 L31.6 40 M28 45.5 L32 43.2 M28.3 48.6 L32.1 46.4" stroke="#e0b84a" stroke-width=".45"/>`;
+  const owlFeet = el('g', {}, owlBody);
+  owlFeet.innerHTML = `<path d="M24 55 l-2 4 M26 55 l0 4 M28 55 l2 4 M32 55 l-2 4 M34 55 l0 4 M36 55 l2 4" stroke="#d9a020" stroke-width="2" stroke-linecap="round"/>`;
+  const owlHeadO = el('g', {}, owlBody);
+  owlHeadO.innerHTML = `<path d="M15 22 L13 6 L22 14 Q30 11 38 14 L47 6 L45 22 C47 32 40 37 30 37 C20 37 13 32 15 22 Z" fill="url(#poB)"/>
+    <ellipse cx="23" cy="23" rx="8" ry="8" fill="url(#poC)"/><ellipse cx="37" cy="23" rx="8" ry="8" fill="url(#poC)"/>
+    <circle cx="23" cy="23" r="5.2" fill="url(#poI)"/><circle cx="37" cy="23" r="5.2" fill="url(#poI)"/>
+    <circle class="pl" cx="23.5" cy="23" r="2.8" fill="#14110f"/><circle class="pr" cx="37.5" cy="23" r="2.8" fill="#14110f"/>
+    <circle class="gl" cx="24.6" cy="21.8" r="1" fill="#fff"/><circle class="gl2" cx="38.6" cy="21.8" r="1" fill="#fff"/>
+    <g class="lids" opacity="0"><circle cx="23" cy="23" r="5.6" fill="#e6cfa6"/><circle cx="37" cy="23" r="5.6" fill="#e6cfa6"/><path d="M18.6 22.6 Q23 26.4 27.4 22.6 M32.6 22.6 Q37 26.4 41.4 22.6" stroke="#3c2414" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>
+    <path d="M28 27 L32 27 L30 32 Z" fill="#e3b34a" stroke="#8a6010" stroke-width=".6"/>`;
+  const oPup = [owlHeadO.querySelector('.pl'), owlHeadO.querySelector('.pr')];
+  const oGlint = [owlHeadO.querySelector('.gl'), owlHeadO.querySelector('.gl2')];
+  const oLids = owlHeadO.querySelector('.lids');
+  // vleugels als armen (zelfde bouw als het uiltje op de knop)
+  function oWing(dark) {
+    const g = el('g', {}, owlBody);
+    const mk = (c, w) => el('line', { stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }, g);
+    return { g, up: mk(dark, 6.2), lo: mk(dark, 4.6), f: [0, 1, 2].map(() => mk('#3c2414', 1.7)), hi: mk('#8a5a34', 1.2) };
+  }
+  const oWL = oWing('#4a2e1a'), oWR = oWing('#52321c');
+  const oBeer = el('g', {}, owlBody);
+  oBeer.innerHTML = `<path d="M-4 -12 L4 -12 L3.4 0 L-3.4 0 Z" fill="#fff" fill-opacity=".2" stroke="#fff" stroke-opacity=".85" stroke-width=".6"/>`;
+  const oLiq = el('g', {}, oBeer);
+  oLiq.innerHTML = `<path d="M-3.8 -10 L3.8 -10 L3.4 0 L-3.4 0 Z" fill="url(#poBeer)"/>`;
+  const oFoam = el('rect', { x: -4, y: -12.6, width: 8, height: 3, rx: 1.2, fill: '#fffaf0' }, oBeer);
+  const feathers = [0, 1, 2].map(() => el('path', { d: 'M0 -3 Q1.6 0 0 3 Q-1.6 0 0 -3 Z', fill: '#8a5a34', stroke: '#5b3a22', 'stroke-width': .4, opacity: 0 }, actors));
+  const oS = [[19, 38], [41, 38]];
+  const setL = (l, a, b) => setLine(l, a, b);
+  function oArm(w, S, T, side) {
+    let dx = T[0] - S[0], dy = T[1] - S[1], d = Math.hypot(dx, dy);
+    const max = 20.99; if (d > max) { dx *= max / d; dy *= max / d; d = max; }
+    const th = Math.atan2(dx, dy), al = Math.acos(Math.min(1, (110.25 + d * d - 110.25) / (21 * d)));
+    const a1 = th + side * al, E = [S[0] + 10.5 * sin(a1), S[1] + 10.5 * cos(a1)], Hh = [S[0] + dx, S[1] + dy];
+    setL(w.up, S, E); setL(w.lo, E, Hh); setL(w.hi, [S[0] + side * 1.2, S[1] + 1], [E[0] + side * .8, E[1]]);
+    const a2 = Math.atan2(Hh[0] - E[0], Hh[1] - E[1]);
+    w.f.forEach((l, i) => { const a = a2 + (i - 1) * .45; setL(l, Hh, [Hh[0] + 3.2 * sin(a), Hh[1] + 3.2 * cos(a)]); });
+    return Hh;
+  }
+  // gespreide vleugel: a = slagfase (-1 omhoog .. 1 omlaag)
+  function oFly(w, a, open) {
+    const S = w.side < 0 ? [20, 38] : [40, 38], sd = w.side;
+    if (open <= 0.01) { w.g.setAttribute('opacity', 0); return; }
+    w.g.setAttribute('opacity', 1);
+    const ang = (-28 + 58 * a) * R, len = 34 * open;
+    const tip = [S[0] + sd * len * cos(ang), S[1] + len * sin(ang)];
+    const mid = [S[0] + sd * len * .5 * cos(ang * .7), S[1] + len * .5 * sin(ang * .7) - 3];
+    // achterrand met slagpennen
+    let d = `M${S[0]} ${S[1] - 3} Q${mid[0].toFixed(1)} ${(mid[1] - 5).toFixed(1)} ${tip[0].toFixed(1)} ${tip[1].toFixed(1)}`;
+    const n = 6;
+    for (let i = 1; i <= n; i++) {
+      const k = i / n, bx = tip[0] + (S[0] + sd * 2 - tip[0]) * k, by = tip[1] + (S[1] + 10 - tip[1]) * k;
+      const fl = 9 * (1 - k * .5) * open, px = bx + sd * -2 + 0, py = by + fl;
+      d += ` L${px.toFixed(1)} ${py.toFixed(1)} L${bx.toFixed(1)} ${(by + 1).toFixed(1)}`;
+    }
+    w.p.setAttribute('d', d + ' Z');
+    w.bars.setAttribute('d', `M${(S[0] + (tip[0] - S[0]) * .3).toFixed(1)} ${(S[1] + (tip[1] - S[1]) * .3 + 3).toFixed(1)} L${(S[0] + (tip[0] - S[0]) * .85).toFixed(1)} ${(S[1] + (tip[1] - S[1]) * .85 + 3).toFixed(1)}`);
+  }
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const lerp2 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+  let perch = [218, 200];
+  const OS = 1.8;                       // schaal van de uil
+  const REST_L = [18, 52], REST_R = [42, 52];
+  function drawOwl(t, c) {
+    // 0-1.9 s invliegen met biertje in de klauwen, landen; 1.9-2.6 bier pakken; 2.6-3.1 das rechttrekken; daarna met de agent mee
+    const fly = t < 1.9 ? 1 - smooth((t - 1.45) / .45) : 0;
+    const k = smooth(t / 1.9);
+    const start = [W + 60, perch[1] - 230];
+    const ctrl = [W + 10, perch[1] - 40];
+    const u = Math.min(1, t / 1.9), e = 1 - (1 - u) * (1 - u);
+    const pos = [ (1 - e) * (1 - e) * start[0] + 2 * (1 - e) * e * ctrl[0] + e * e * perch[0],
+                  (1 - e) * (1 - e) * start[1] + 2 * (1 - e) * e * ctrl[1] + e * e * perch[1] ];
+    const land = t > 1.9 && t < 2.35 ? sin((t - 1.9) / .45 * Math.PI) : 0;   // inveren bij de landing
+    const sq = 1 - .07 * land;
+    const bank = fly * (-8 + 4 * sin(t * 3));
+    const bob = fly > 0 ? 4 * sin(t * 22) * fly : 0;
+    owl.setAttribute('transform', `translate(${pos[0].toFixed(1)} ${(pos[1] + bob).toFixed(1)}) rotate(${bank.toFixed(1)}) scale(${OS} ${(OS * sq).toFixed(3)}) translate(-30 -59)`);
+    const flap = sin(t * 22);
+    oFly(flyL, flap, fly); oFly(flyR, flap, fly);
+    oWL.g.setAttribute('opacity', (1 - fly).toFixed(2)); oWR.g.setAttribute('opacity', (1 - fly).toFixed(2));
+    owlFeet.setAttribute('transform', fly > .5 ? 'translate(0 2)' : '');
+
+    // armen (vleugels) en bier
+    let L = REST_L, Rr = REST_R, head = 0, tilt = 0, fill = 1, beerAt = 'feet', look = [0, 0];
+    if (t < 1.9) { beerAt = 'feet'; look = [-.8, .6]; }
+    else if (t < 3.1) {
+      const g1 = smooth((t - 1.95) / .3), g2 = smooth((t - 2.3) / .3);
+      L = lerp2(lerp2(REST_L, [22, 58], g1), [14, 46], g2);
+      beerAt = t < 2.25 ? 'feet' : 'L';
+      head = 6 * g1 - 6 * g2;
+      const tie = smooth((t - 2.55) / .2) - smooth((t - 2.95) / .2);
+      Rr = lerp2(REST_R, [31.5, 40], tie);
+      head += -6 * tie;
+      look = [-1, .5];
+    } else {
+      // zelfde 7 s-ritme als de agent: proosten, samen een slok, das rechttrekken
+      const toast = smooth((c - .4) / .5) - smooth((c - 1.6) / .5);
+      const drink = smooth((c - 3.2) / .7) - smooth((c - 5.6) / .7);
+      const tie = smooth((c - 6.0) / .25) - smooth((c - 6.55) / .25);
+      L = lerp2(lerp2([14, 46], [4, 22], toast), [27, 33], drink);
+      Rr = lerp2(REST_R, [31.5, 40], tie);
+      tilt = 12 * toast + 76 * drink;
+      head = -4 * toast + 16 * drink - 6 * tie;
+      fill = c < .3 ? smooth(c / .3) : 1 - smooth((c - 3.9) / 1.6);
+      beerAt = 'L';
+      look = drink > .5 ? [0, 0] : [-1.2, .6];
+    }
+    const lh = oArm(oWL, oS[0], L, -1); oArm(oWR, oS[1], Rr, 1);
+    owlHeadO.setAttribute('transform', `rotate(${head.toFixed(1)} 30 34)`);
+    oPup.forEach((p, j) => { p.setAttribute('cx', ((j ? 37.5 : 23.5) + look[0]).toFixed(2)); p.setAttribute('cy', (23 + look[1]).toFixed(2)); });
+    oGlint.forEach((p, j) => { p.setAttribute('cx', ((j ? 38.6 : 24.6) + look[0]).toFixed(2)); p.setAttribute('cy', (21.8 + look[1]).toFixed(2)); });
+    const blink = (t % 3.7) < .12 || (c > 4.2 && c < 5.2 && t > 3) ? 1 : 0;   // knipperen, ogen dicht van genot bij de slok
+    oLids.setAttribute('opacity', blink);
+    oLiq.setAttribute('transform', `scale(1 ${Math.max(.02, fill).toFixed(3)})`);
+    oFoam.setAttribute('opacity', fill > .15 ? 1 : 0);
+    if (beerAt === 'feet') oBeer.setAttribute('transform', `translate(30 ${fly > .5 ? 70 : 59}) rotate(${(fly * 6 * sin(t * 11)).toFixed(1)} 0 -12)`);
+    else oBeer.setAttribute('transform', `translate(${(lh[0] + 1).toFixed(2)} ${(lh[1] + 2).toFixed(2)}) rotate(${tilt.toFixed(1)})`);
+    // een paar veertjes dwarrelen omlaag na de landing
+    feathers.forEach((f, i) => {
+      const ft = t - 1.95 - i * .12;
+      if (ft < 0 || ft > 3) { f.setAttribute('opacity', 0); return; }
+      const fx = perch[0] + (i - 1) * 16 + 10 * sin(ft * 2.6 + i), fy = perch[1] - 10 + ft * 34;
+      f.setAttribute('opacity', (1 - ft / 3).toFixed(2));
+      f.setAttribute('transform', `translate(${fx.toFixed(1)} ${fy.toFixed(1)}) rotate(${(50 * sin(ft * 3 + i)).toFixed(1)}) scale(1.3)`);
+    });
+  }
+  let variant = null;
+
   svg.insertBefore(spill, vignette);   // zwaailicht valt ook over de figuren
 
   // ---------- opbouw afhankelijk van de schermverhouding ----------
@@ -218,6 +371,7 @@
     vignette.setAttribute('height', H);
     // lamp boven de biertjes
     const lx = 218, ly = Math.max(30, wallBottom - 250);
+    perch = [lx, ly - 16];
     lamp.innerHTML = `<rect x="${lx - 3}" y="${ly - 16}" width="6" height="16" fill="#1a1a1a"/><path d="M${lx - 14} ${ly} L${lx + 14} ${ly} L${lx + 9} ${ly + 8} L${lx - 9} ${ly + 8} Z" fill="#222"/><ellipse cx="${lx}" cy="${ly + 8}" rx="9" ry="2.4" fill="#ffe7b0"/>`;
     cone.setAttribute('d', `M${lx - 9} ${ly + 8} L${lx + 9} ${ly + 8} L${lx + 120} ${GROUND + 20} L${lx - 120} ${GROUND + 20} Z`);
     // verlicht raam hoog in de muur
@@ -265,7 +419,12 @@
     const shoulderF = [4, -118], shoulderB = [-4, -118];
     const holdHand = [22 + 1.5 * lift, -103 - 3 * lift];
     const sipHand = [28, -130];
-    const hand = [holdHand[0] + (sipHand[0] - holdHand[0]) * toMouth, holdHand[1] + (sipHand[1] - holdHand[1]) * toMouth];
+    let hand = [holdHand[0] + (sipHand[0] - holdHand[0]) * toMouth, holdHand[1] + (sipHand[1] - holdHand[1]) * toMouth];
+    let up = 0;
+    if (variant === 'laurentius' && t > 3) {   // proost omhoog naar de uil
+      up = smooth((c - .4) / .5) - smooth((c - 1.6) / .5);
+      hand = [hand[0] + (34 - hand[0]) * up, hand[1] + (-150 - hand[1]) * up];
+    }
     const [eF] = ik(shoulderF, hand, 23, 21, -1);   // elleboog omlaag, niet opzij
     // pols iets voor de hand, zodat de mouw netjes in de manchet eindigt
     const fx = hand[0] - eF[0], fy = hand[1] - eF[1], fl = Math.hypot(fx, fy) || 1;
@@ -284,7 +443,8 @@
     const [eB] = ik(shoulderB, hip, 23, 21, -1);
     setLimb(armB.a, shoulderB, eB, 6, 5); setLimb(armB.b, eB, hip, 5, 4.2);
     handB.setAttribute('cx', hip[0]); handB.setAttribute('cy', hip[1]);
-    head.setAttribute('transform', `translate(1 -144) rotate(${(-4 - 14 * toMouth + 1.5 * sin(t * 1.3)).toFixed(1)} 0 8)`);
+    head.setAttribute('transform', `translate(1 -144) rotate(${(-4 - 14 * toMouth - 12 * up + 1.5 * sin(t * 1.3)).toFixed(1)} 0 8)`);
+    if (variant === 'laurentius') drawOwl(t, c);
     const breathe = 1 + .006 * sin(t * 2.2);
     cop.setAttribute('transform', `translate(${copX} ${GROUND}) scale(${S} ${(S * breathe).toFixed(4)})`);
 
@@ -303,9 +463,9 @@
   let raf = null, t0 = 0;
   function loop(now) { draw((now - t0) / 1000); raf = requestAnimationFrame(loop); }
   window.partyScene = {
-    start() { layout(); if (reduce.matches) { draw(1); return; } t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
+    start(v) { variant = v || null; owl.style.display = variant === 'laurentius' ? '' : 'none'; feathers.forEach(f => f.setAttribute('opacity', 0)); layout(); if (reduce.matches) { draw(1); return; } t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); },
     stop() { cancelAnimationFrame(raf); raf = null; },
-    at(t) { layout(); draw(t); },   // voor schermafbeeldingen
+    at(t, v) { if (v !== undefined) { variant = v; owl.style.display = v === 'laurentius' ? '' : 'none'; } layout(); draw(t); },   // voor schermafbeeldingen
   };
   addEventListener('resize', () => { if (raf) layout(); });
 })();

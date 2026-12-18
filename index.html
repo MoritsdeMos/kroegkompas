@@ -383,7 +383,7 @@ $('snapIn').addEventListener('change', async e => {
 let raf = null;
 function party(){
   $('party').hidden = false;
-  if (window.partyScene) partyScene.start();
+  if (window.partyScene) partyScene.start(PLACES.indexOf(target) === 0 ? 'laurentius' : null);
   siren();
   clearTimeout(snapTimer); snapTimer = setTimeout(showSnap, 2500);
   if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
@@ -415,7 +415,7 @@ function stopConfetti(){ if (window.partyScene) partyScene.stop(); if (raf) canc
 { const k = {laurentius:0, pui:1}[location.hash.slice(1)];
   if (k != null) addEventListener('DOMContentLoaded', () => openPlace(k)); }
 // testen op de computer: voeg #test toe aan de link om het feest te zien
-if (location.hash === '#test') { target = PLACES[0]; party(); }
+if (location.hash === '#test' || location.hash === '#test-pui') { target = PLACES[location.hash === '#test' ? 0 : 1]; party(); }
 // voorbeeld van het kompasscherm zonder GPS: voeg #demo toe aan de link
 if (location.hash === '#demo') {
   target = PLACES[0]; $('navName').textContent = target.name; $('home').hidden = true; $('nav').hidden = false;
