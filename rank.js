@@ -196,7 +196,7 @@
   // ---------- agent-rangen (punten van dit jaar, reset op 1 januari) ----------
   const RANKS = [
     { n: 'Aspirant', at: 0 }, { n: 'Brigadier', at: 3 }, { n: 'Agent Fluit', at: 8 }, { n: 'Pui patrouille', at: 15 },
-    { n: 'Kutjesinspecteur', at: 25 }, { n: 'Rechercheur fluit', at: 40 }, { n: 'Commissaris pils', at: 60 }, { n: 'Hoofdcommissaris pils', at: 100 }
+    { n: 'Kutjesinspecteur', at: 25 }, { n: 'Rechercheur Natte Foef', at: 40 }, { n: 'Commissaris pils', at: 60 }, { n: 'Hoofdcommissaris pils', at: 100 }
   ];
   const levelOf = c => { let l = 0; RANKS.forEach((r, i) => { if (c >= r.at) l = i; }); return l; };
   // embleem: schildje met strepen (lagere rangen), sterren (hogere) en een kroon (hoogste)
