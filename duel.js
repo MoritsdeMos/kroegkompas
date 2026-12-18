@@ -10,8 +10,7 @@
   const key = n => String(n || '').replace(/ \(jij\)$/, '').trim().toLowerCase();
   const p2 = n => String(n).padStart(2, '0');
   const nightOf = ms => { const d = new Date(ms - 6 * 3600 * 1000); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
-  const DEMO = location.hash === '#duel-demo';
-  const myName = () => (who.name() || '').trim() || (DEMO ? 'Jij' : '');
+  const myName = () => (who.name() || '').trim();
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const now = () => Date.now() + skew;
   let skew = 0;   // verschil tussen telefoonklok en servertijd
@@ -68,7 +67,6 @@
     return rang[y];
   }
   async function load(fresh) {
-    if (DEMO) { if (!loaded) buildDemo(); refresh(); return; }
     if (loading) return loading;
     loading = (async () => {
       try {
@@ -92,43 +90,6 @@
       refresh();
     })();
     return loading;
-  }
-
-  // ---------- demo met nepdata (#duel-demo): niets wordt opgeslagen ----------
-  let demoAfter = null;
-  function buildDemo() {
-    const n = Date.now(), me = myName(), y = new Date(n - 6 * 3600e3).getFullYear();
-    const fake = {};
-    const visits = (name, from, days) => { const r = fake['x' + Object.keys(fake).length] = { name, v: {} }; days.forEach((d, i) => r.v[(i % 2) + '_' + nightOf(from + d * DAY)] = true); };
-    // afgelopen duel: jij wint van Kees (7-4), Sanne won eerder van Jan
-    const k0 = n - 33 * DAY, s0 = n - 50 * DAY, p0 = n - 12 * DAY;
-    visits(me, k0, [1, 2, 4, 6, 9, 13, 20]); visits('Kees', k0, [3, 5, 8, 15]);
-    visits('Sanne', s0, [2, 6, 10, 15, 22]); visits('Jan', s0, [4, 12, 18]);
-    visits('Piet', p0, [1, 4, 7, 9]); visits('Kees', p0, [2, 3, 6, 8, 10, 11]);
-    rang = { [y]: fake, [y - 1]: {} };
-    if (+nightOf(s0).slice(0, 4) !== y) rang[+nightOf(s0).slice(0, 4)] = fake;
-    duels = {
-      dk: { id: 'dk', a: me, b: 'Kees', t: k0 - DAY, s: 'actief', st: k0 },
-      ds: { id: 'ds', a: 'Sanne', b: 'Jan', t: s0 - DAY, s: 'actief', st: s0 },
-      dp: { id: 'dp', a: 'Piet', b: 'Kees', t: p0 - DAY, s: 'actief', st: p0 },
-      dj: { id: 'dj', a: 'Jan', b: me, t: n - 3600e3, s: 'open' },
-    };
-    loaded = true;
-  }
-  function demoStep(d, s) {
-    const n = Date.now(), me = myName();
-    d.s = 'nee'; seen.add('dk');
-    if (s === 'actief') {   // doe alsof het duel 9 dagen geleden begon: jij 5, Jan 3
-      const st = n - 9 * DAY;
-      const r = rang[new Date(n - 6 * 3600e3).getFullYear()];
-      r.xd1 = { name: me, v: {} }; r.xd2 = { name: 'Jan', v: {} };
-      [1, 2, 4, 6, 8].forEach((x, i) => r.xd1.v[(i % 2) + '_' + nightOf(st + x * DAY)] = true);
-      [3, 5, 7].forEach((x, i) => r.xd2.v[(i % 2) + '_' + nightOf(st + x * DAY)] = true);
-      duels.dj2 = { id: 'dj2', a: 'Jan', b: me, t: st - DAY, s: 'actief', st };
-    }
-    closeModal(); refresh();
-    say(s === 'actief' ? 'Het duel is begonnen! ⚔️' : 'Geweigerd', s === 'actief' ? 'In deze demo staat het duel al 9 dagen: jij 5, Jan 3.' : 'In het echt krijgt Jan dan te zien dat je hebt geweigerd.');
-    demoAfter = () => { demoAfter = () => { demoAfter = null; window.rank && rank.open(); }; result(duels.dk); };
   }
 
   // punten van een naam tussen twee avonden (van <= datum < tot)
@@ -172,7 +133,7 @@
 
   // ---------- schrijven ----------
   async function write(path, method, body) {
-    if (who.test || DEMO) return true;
+    if (who.test) return true;
     try { const r = await fetch(`${BASE}/duel${path}.json`, { method, body: JSON.stringify(body) }); return r.ok; } catch (e) { return false; }
   }
   const TS = { '.sv': 'timestamp' };
@@ -189,7 +150,6 @@
     say('Uitdaging verstuurd! ⚔️', target + ' moet hem nog accepteren. Dat kan tot 7 dagen. Daarna begint het duel van 30 dagen.');
   }
   async function setState(d, s) {
-    if (DEMO) return demoStep(d, s);
     const me = myName();
     if (s === 'actief') {
       await load(true);
@@ -216,10 +176,7 @@
   }
 
   // ---------- schermen ----------
-  function closeModal() {
-    const m = $('duelModal'); if (m) m.remove();
-    if (DEMO && demoAfter && m) { const f = demoAfter; setTimeout(f, 350); }
-  }
+  function closeModal() { const m = $('duelModal'); if (m) m.remove(); }
   function modal(build) {
     closeModal();
     const m = el('div'); m.id = 'duelModal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
