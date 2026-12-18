@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kroegkompas</title>
+<meta name="description" content="Kompas dat je naar R.S.V. Laurentius of Proeflokaal de Pui in Rotterdam leidt.">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kroegkompas">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--ink:#f6efe4;--dim:#b8ab98;--gold:#f5b700;--red:#e4572e;--card:#211c18}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:1.05}
+.view{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+[hidden]{display:none!important}
+
+/* home */
+#home{justify-content:space-between;gap:20px}
+#home h1{font-size:clamp(36px,11vw,52px)}
+#home h1 span{color:var(--gold)}
+#home p{color:var(--dim);margin-top:8px;max-width:30em}
+.choices{display:grid;gap:14px;flex:1;align-content:center}
+.choice{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:22px;padding:22px 20px;
+ font:inherit;color:#14110f;cursor:pointer;min-height:120px;transition:transform .15s}
+.choice:active{transform:scale(.97)}
+.choice:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.choice b{display:block;font-family:"Archivo Black",sans-serif;font-size:clamp(22px,6.5vw,30px);line-height:1.05}
+.choice small{display:block;font-size:14px;opacity:.75;margin-top:4px}
+.choice svg{flex:none;width:56px;height:56px}
+.c0{background:var(--gold)}.c1{background:var(--red);color:#fff}
+.foot{color:var(--dim);font-size:13px;text-align:center}
+
+/* compass */
+#nav{align-items:center;justify-content:space-between;text-align:center}
+.top{width:100%;display:flex;align-items:center;gap:12px}
+.back{border:0;background:var(--card);color:var(--ink);border-radius:999px;width:48px;height:48px;font-size:22px;cursor:pointer;flex:none}
+.back:focus-visible{outline:3px solid var(--gold)}
+.top h2{font-size:20px;text-align:left}
+.dist{font-size:clamp(64px,22vw,110px);color:var(--gold);margin-top:6px;font-variant-numeric:tabular-nums}
+.dist small{font-size:.35em;color:var(--ink);margin-left:6px}
+.status{color:var(--dim);min-height:3em;font-size:15px;max-width:28em}
+.dial{position:relative;width:min(82vw,52vh,380px);aspect-ratio:1}
+.dial .ring{position:absolute;inset:0}
+.arrow{position:absolute;inset:0;transition:transform .25s linear}
+.arrow svg{width:100%;height:100%}
+.go{border:0;border-radius:999px;background:var(--gold);color:#14110f;font:600 17px Archivo,sans-serif;padding:16px 28px;min-height:52px;cursor:pointer}
+.go:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* party */
+#party{background:radial-gradient(circle at 50% 45%,#3a2a10,var(--bg) 70%);align-items:center;justify-content:center;text-align:center;gap:18px;z-index:5}
+#party h2{font-size:clamp(48px,16vw,84px);color:var(--gold);animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+#party p{font-size:20px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.beer{font-size:0;width:120px;height:120px;animation:wobble 1.2s ease-in-out infinite}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.arrow{transition:none}#party h2,.beer{animation:none}}
+</style>
+</head>
+<body>
+
+<section id="home" class="view">
+  <div>
+    <h1>Kroeg<span>kompas</span></h1>
+    <p>Kies waar je heen wilt. Het kompas wijst de weg.</p>
+  </div>
+  <div class="choices" id="choices"></div>
+  <div class="foot">Werkt het best buiten, met je telefoon plat in je hand.</div>
+</section>
+
+<section id="nav" class="view" hidden>
+  <div class="top">
+    <button class="back" id="back" aria-label="Terug">&#8592;</button>
+    <h2 id="navName"></h2>
+  </div>
+  <div class="big dist" id="dist" aria-live="polite">…</div>
+  <div class="dial">
+    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96" fill="#211c18"/>
+      <circle cx="100" cy="100" r="96" fill="none" stroke="#3a322b" stroke-width="2"/>
+      <g stroke="#5a4f44" stroke-width="2">
+        <line x1="100" y1="10" x2="100" y2="20"/><line x1="100" y1="180" x2="100" y2="190"/>
+        <line x1="10" y1="100" x2="20" y2="100"/><line x1="180" y1="100" x2="190" y2="100"/>
+      </g>
+    </svg>
+    <div class="arrow" id="arrow">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M100 22 L138 128 L100 110 L62 128 Z" fill="#f5b700"/>
+        <path d="M100 22 L100 110 L62 128 Z" fill="#ffd34d"/>
+        <circle cx="100" cy="100" r="7" fill="#14110f"/>
+      </svg>
+    </div>
+  </div>
+  <p class="status" id="status">Even je locatie zoeken…</p>
+  <button class="go" id="perm" hidden>Kompas aanzetten</button>
+</section>
+
+<section id="party" class="view" hidden>
+  <svg class="beer" viewBox="0 0 100 100" aria-hidden="true">
+    <rect x="22" y="30" width="46" height="60" rx="6" fill="#f5b700"/>
+    <path d="M68 42 h10 a8 8 0 0 1 8 8 v16 a8 8 0 0 1-8 8 h-10" fill="none" stroke="#f5b700" stroke-width="7"/>
+    <ellipse cx="45" cy="30" rx="27" ry="12" fill="#fff8ea"/>
+    <circle cx="30" cy="22" r="9" fill="#fff8ea"/><circle cx="48" cy="18" r="11" fill="#fff8ea"/><circle cx="63" cy="24" r="8" fill="#fff8ea"/>
+    <rect x="34" y="46" width="5" height="34" rx="2.5" fill="#ffd34d"/><rect x="50" y="46" width="5" height="34" rx="2.5" fill="#ffd34d"/>
+  </svg>
+  <h2>Proost!</h2>
+  <p id="partyText"></p>
+  <button class="go" id="again">Terug naar start</button>
+</section>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+{
+// Coördinaten van de officiële BAG-adressen (PDOK Locatieserver).
+const PLACES = [
+  {name:'R.S.V. Laurentius', addr:'Infirmeriestraat 6-8', lat:51.921995, lon:4.502571, cls:'c0'},
+  {name:'Proeflokaal de Pui', addr:'Oostzeedijk Beneden 221', lat:51.923015, lon:4.500311, cls:'c1'}
+];
+const ARRIVE_M = 20;
+
+const $ = id => document.getElementById(id);
+const icon = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><path d="M28 8 L36 30 L28 26 L20 30 Z" fill="currentColor"/></svg>';
+$('choices').innerHTML = PLACES.map((p,i) =>
+  `<button class="choice ${p.cls}" data-i="${i}">${icon}<span><b>${p.name}</b><small>${p.addr}</small></span></button>`).join('');
+
+let target = null, pos = null, heading = null, watchId = null, arrived = false, rot = 0, hasCompass = false;
+
+const rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
+function distance(a,b){
+  const R=6371000, dLat=rad(b.lat-a.lat), dLon=rad(b.lon-a.lon);
+  const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function bearing(a,b){
+  const y=Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat));
+  const x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon));
+  return (deg(Math.atan2(y,x))+360)%360;
+}
+function fmt(m){
+  if (m >= 1000) return (m/1000).toFixed(m<10000?1:0).replace('.',',') + '<small>km</small>';
+  return Math.round(m) + '<small>m</small>';
+}
+
+function render(){
+  if (!target || !pos) return;
+  const d = distance(pos,target);
+  $('dist').innerHTML = fmt(d);
+  const b = bearing(pos,target);
+  const want = hasCompass && heading!=null ? b - heading : b;
+  // kortste draai, zodat de pijl niet een rondje maakt bij 359° -> 0°
+  let diff = ((want - rot) % 360 + 540) % 360 - 180;
+  rot += diff;
+  $('arrow').style.transform = `rotate(${rot}deg)`;
+  if (!hasCompass) $('status').textContent = 'Geen kompas gevonden: de pijl wijst ten opzichte van het noorden (boven = noord).';
+  else if (pos.acc > 40) $('status').textContent = `GPS is nog onnauwkeurig (±${Math.round(pos.acc)} m). Loop even naar buiten.`;
+  else $('status').textContent = 'Volg de pijl!';
+  if (!arrived && d <= Math.max(ARRIVE_M, Math.min(pos.acc||0, 35))) { arrived = true; party(); }
+}
+
+function onOrient(e){
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;           // iPhone
+  else if (e.absolute && e.alpha != null) h = 360 - e.alpha;                               // Android
+  if (h == null) return;
+  const so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  heading = (h + so + 360) % 360;
+  hasCompass = true;
+  $('perm').hidden = true;
+  render();
+}
+function startCompass(){
+  if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOrient);
+  else addEventListener('deviceorientation', onOrient);
+}
+async function askCompass(){
+  const D = window.DeviceOrientationEvent;
+  if (D && typeof D.requestPermission === 'function') {
+    try {
+      const r = await D.requestPermission();
+      if (r === 'granted') startCompass();
+      else { $('status').textContent = 'Kompas geweigerd. Sluit de app en open hem opnieuw om het nog eens te proberen.'; $('perm').hidden = false; }
+    } catch { $('perm').hidden = false; $('status').textContent = 'Tik op "Kompas aanzetten".'; }
+  } else startCompass();
+}
+
+function startGps(){
+  if (!navigator.geolocation) { $('status').textContent = 'Deze browser kan je locatie niet bepalen.'; return; }
+  watchId = navigator.geolocation.watchPosition(p => {
+    pos = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy};
+    render();
+  }, err => {
+    $('status').textContent = err.code === 1
+      ? 'Locatie geweigerd. Zet locatie aan voor Safari (Instellingen › Privacy › Locatievoorzieningen) en probeer opnieuw.'
+      : 'Locatie niet gevonden. Probeer het buiten nog eens.';
+  }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+}
+
+function openPlace(i){
+  target = PLACES[i]; arrived = false; pos = null; heading = null; hasCompass = false;
+  $('navName').textContent = target.name;
+  $('dist').textContent = '…';
+  $('status').textContent = 'Even je locatie zoeken…';
+  $('home').hidden = true; $('nav').hidden = false;
+  askCompass();   // moet direct in de tik gebeuren voor iPhone
+  startGps();
+  setTimeout(() => { if (!hasCompass && target) $('perm').hidden = false; }, 2500);
+}
+function home(){
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; target = null;
+  removeEventListener('deviceorientation', onOrient);
+  removeEventListener('deviceorientationabsolute', onOrient);
+  stopConfetti();
+  $('nav').hidden = true; $('party').hidden = true; $('home').hidden = false;
+}
+
+$('choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (b) openPlace(+b.dataset.i); });
+$('back').addEventListener('click', home);
+$('again').addEventListener('click', home);
+$('perm').addEventListener('click', askCompass);
+
+// ---- feest ----
+let raf = null;
+function party(){
+  $('partyText').textContent = `Je bent bij ${target.name}!`;
+  $('party').hidden = false;
+  if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('confetti'), x = c.getContext('2d');
+  c.hidden = false;
+  const W = c.width = innerWidth*devicePixelRatio, H = c.height = innerHeight*devicePixelRatio;
+  const cols = ['#f5b700','#e4572e','#fff8ea','#4cc9f0','#ff70a6','#8ac926'];
+  const bits = Array.from({length:180}, () => ({
+    x: Math.random()*W, y: -Math.random()*H, s:(6+Math.random()*8)*devicePixelRatio,
+    vy:(2+Math.random()*4)*devicePixelRatio, vx:(Math.random()-.5)*3*devicePixelRatio,
+    r:Math.random()*6, vr:(Math.random()-.5)*.3, c:cols[Math.random()*cols.length|0]}));
+  const t0 = performance.now();
+  (function step(t){
+    x.clearRect(0,0,W,H);
+    const live = t - t0 < 6000;
+    for (const b of bits){
+      b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      if (b.y > H && live) { b.y = -20; b.x = Math.random()*W; }
+      x.save(); x.translate(b.x,b.y); x.rotate(b.r); x.fillStyle = b.c;
+      x.fillRect(-b.s/2,-b.s/4,b.s,b.s/2); x.restore();
+    }
+    if (live || bits.some(b => b.y < H)) raf = requestAnimationFrame(step); else stopConfetti();
+  })(t0);
+}
+function stopConfetti(){ if (raf) cancelAnimationFrame(raf); raf = null; $('confetti').hidden = true; }
+
+// testen op de computer: voeg #test toe aan de link om het feest te zien
+if (location.hash === '#test') { target = PLACES[0]; party(); }
+}
+</script>
+</body>
+</html>
