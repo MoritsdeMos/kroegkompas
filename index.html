@@ -387,7 +387,7 @@ let raf = null;
 function party(){
   $('party').hidden = false;
   if (window.partyScene) partyScene.start(PLACES.indexOf(target) === 0 ? 'laurentius' : null);
-  if (window.kkArrive) kkArrive(siren); else siren();   // eigen opgenomen geluid (sound.js), anders de sirene
+  if (window.kkArrive) kkArrive(siren); else siren();   // sirene, tenzij uitgezet bij Geluid (sound.js)
   clearTimeout(snapTimer); snapTimer = setTimeout(showSnap, 2500);
   if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -432,6 +432,7 @@ if (location.hash === '#demo' || location.hash === '#radio') {
 <script src="who.js"></script>
 <script src="sound.js"></script>
 <script src="radio.js"></script>
+<script src="razzia.js"></script>
 <script src="rank.js"></script>
 <script src="promo.js"></script>
 <script src="dossier.js"></script>

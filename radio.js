@@ -86,6 +86,13 @@
     if (er.length) opts.push(`${list(er)} al ter plaatse bij ${kroeg}. Opschieten, over.`, `Collega's ter plaatse bij ${kroeg}: ${list(er)}. Over.`);
     else opts.push(`Nog geen eenheden ter plaatse bij ${kroeg}. Jij bent de eerste, over.`);
     if (weg.length) opts.push(`${list(weg)} ook onderweg naar ${kroeg}, over.`);
+    // razzia bij deze kroeg? dan gaat het daar meestal over
+    const rl = window.kkRazzia ? kkRazzia.level(nav.i) : 0;
+    if (rl && Math.random() < .75) {
+      const w = rl === 2 ? 'Tettergenocide' : 'Razzia', n = kkRazzia.count(nav.i);
+      const rz = [`${w} bij ${kroeg}! ${n} eenheden ter plaatse. Alle beschikbare eenheden erheen, over.`, `Meldkamer voor ${roep}: ${w.toLowerCase()} gaande bij ${kroeg}, ${n} man. Melden, over.`];
+      return (lastMsg = pick(rz.filter(x => x !== lastMsg)));
+    }
     let m = pick(opts); if (m === lastMsg && opts.length > 1) m = pick(opts.filter(x => x !== lastMsg));
     return (lastMsg = m);
   }

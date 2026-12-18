@@ -9,12 +9,14 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   // ---------- opslaan ----------
-  async function add(d, th) {
+  // extra = { r: 1 razzia / 2 tettergenocide, n: aantal man } voor een razzia-foto
+  async function add(d, th, extra) {
     const name = who.name(), place = who.place && who.place();
     if (!name || who.test || !(place === 0 || place === 1)) return;
     const t = Math.round(Date.now() / 1000), y = yearOf(t);
     try {
-      const r = await fetch(`${DB}/dossier/${y}.json`, { method: 'POST', body: JSON.stringify({ name, place, t, th }) });
+      let r = await fetch(`${DB}/dossier/${y}.json`, { method: 'POST', body: JSON.stringify({ name, place, t, th, ...(extra || {}) }) });
+      if (!r.ok && extra) r = await fetch(`${DB}/dossier/${y}.json`, { method: 'POST', body: JSON.stringify({ name, place, t, th }) });   // oude regels: dan als gewone foto
       const j = await r.json();
       if (j && j.name) await fetch(`${DB}/dossierFoto/${y}/${j.name}.json`, { method: 'PUT', body: JSON.stringify({ d }) });
     } catch (e) {}
@@ -47,6 +49,9 @@
   .dcard img{display:block;width:100%;aspect-ratio:1;object-fit:cover;filter:contrast(1.05) saturate(.9)}
   .dcard .n{font:700 11px "Courier New",Courier,monospace;text-transform:uppercase;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dcard .m{font:10px "Courier New",Courier,monospace;opacity:.75}
+  .dcard.rz{grid-column:span 2;background:#fff;box-shadow:0 0 0 3px #d0222c,0 0 0 6px #1d4fb8,0 4px 10px #0007}
+  .dcard.rz .tag{position:absolute;left:-4px;right:-4px;top:12px;transform:rotate(-6deg);background:#d0222c;color:#fff;font:15px/1.4 Bangers,sans-serif;letter-spacing:1px;box-shadow:0 2px 4px #0006;z-index:1}
+  .dcard.rz.tg .tag{background:linear-gradient(90deg,#d0222c,#1d4fb8)}
   .repBtn{display:block;width:100%;margin:0 0 14px;border:2px solid #3b2410;background:#fbf8f0;color:#2b1c0c;border-radius:8px;padding:12px;
     font:800 16px "Courier New",Courier,monospace;letter-spacing:1px;cursor:pointer;box-shadow:0 3px 0 #3b2410}
   .repBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #3b2410}
@@ -107,9 +112,10 @@
     for (const it of shown) {
       const n = fmtNight(it.t);
       if (n !== night) { night = n; f.append(el('div', 'dnight', n)); grid = el('div', 'dgrid'); f.append(grid); }
-      const c = el('button', 'dcard'); c.style.setProperty('--r', ((parseInt(it.id.slice(-3), 36) % 7) - 3) + 'deg');
-      const img = el('img'); img.src = it.th; img.alt = 'Selfie van ' + it.name; img.loading = 'lazy';
-      c.append(img, el('div', 'n', it.name), el('div', 'm', fmtTime(it.t) + ' · ' + (BARS[it.place] || '')));
+      const c = el('button', 'dcard' + (it.r ? ' rz' + (it.r === 2 ? ' tg' : '') : '')); c.style.setProperty('--r', ((parseInt(it.id.slice(-3), 36) % 7) - 3) + 'deg');
+      const img = el('img'); img.src = it.th; img.alt = (it.r ? 'Razzia-foto van ' : 'Selfie van ') + it.name; img.loading = 'lazy';
+      if (it.r) c.append(el('div', 'tag', (it.r === 2 ? 'TETTERGENOCIDE' : 'RAZZIA') + (it.n ? ' · ' + it.n + ' man' : '')));
+      c.append(img, el('div', 'n', it.r ? 'Arrestatiefoto · ' + it.name : it.name), el('div', 'm', fmtTime(it.t) + ' · ' + (BARS[it.place] || '')));
       c.addEventListener('click', () => view(it));
       grid.append(c);
     }
@@ -121,7 +127,7 @@
     const m = el('div', 'mug');
     const sc = el('div', 'scale'); ['200', '190', '180', '170', '160'].forEach(v => sc.append(el('span', null, v)));
     const img = el('img'); img.src = it.th; img.alt = 'Selfie van ' + it.name;
-    const pl = el('div', 'plate'); pl.append(el('b', null, it.name), 'Kroegkompas politie', el('br'), fmtDate(it.t) + ' · ' + fmtTime(it.t), el('br'), BARS[it.place] || '');
+    const pl = el('div', 'plate'); pl.append(el('b', null, it.r ? (it.r === 2 ? 'TETTERGENOCIDE' : 'RAZZIA') + (it.n ? ' · ' + it.n + ' man' : '') : it.name), it.r ? 'Arrestatiefoto door ' + it.name : 'Kroegkompas politie', el('br'), fmtDate(it.t) + ' · ' + fmtTime(it.t), el('br'), BARS[it.place] || '');
     m.append(sc, img, pl, el('div', 'close', 'Tik om te sluiten'));
     o.append(m); document.body.append(o);
     o.addEventListener('click', () => o.remove());
@@ -139,7 +145,7 @@
       if (raw && typeof raw === 'object') for (const id in raw) {
         const x = raw[id];
         if (!x || typeof x.name !== 'string' || typeof x.th !== 'string' || !x.th.startsWith('data:image/jpeg;base64,')) continue;
-        items.push({ id, name: x.name.slice(0, 20), place: x.place, t: +x.t || 0, th: x.th });
+        items.push({ id, name: x.name.slice(0, 20), place: x.place, t: +x.t || 0, th: x.th, r: x.r === 1 || x.r === 2 ? x.r : 0, n: +x.n || 0 });
       }
       items.sort((a, b) => b.t - a.t);
     } catch (e) { items = []; }
@@ -178,9 +184,12 @@
     for (const id in raw) {
       const r = raw[id]; if (!r || typeof r.name !== 'string' || !r.v) continue;
       const k = r.name.trim().toLowerCase(), set = per[k] || (per[k] = new Set());
-      for (const kk in r.v) if (r.v[kk] === true && /^[01]_\d{4}-\d{2}-\d{2}$/.test(kk)) set.add(kk);
+      for (const kk in r.v) if (r.v[kk] === true && /^[rg]?[01]_\d{4}-\d{2}-\d{2}$/.test(kk)) set.add(kk);
     }
-    const mine = [...(per[key] || [])].map(k => ({ bar: +k[0], day: k.slice(2) }));
+    // razzia's: r = meegemaakt (telt als bonuspunt), g = het was een tettergenocide
+    const all = [...(per[key] || [])], rz = all.filter(k => k[0] === 'r').length, tg = all.filter(k => k[0] === 'g').length;
+    for (const k in per) per[k] = new Set([...per[k]].filter(kk => kk[0] !== 'g'));
+    const mine = [...(per[key] || [])].filter(k => k[0] !== 'r').map(k => ({ bar: +k[0], day: k.slice(2) }));
     const bars = [0, 0]; mine.forEach(v => bars[v.bar]++);
     const days = [...new Set(mine.map(v => v.day))].sort();
     const total = mine.length;
@@ -194,12 +203,12 @@
     const totals = Object.entries(per).map(([k, s]) => [k, s.size]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
     let pos = 0; totals.forEach((x, i) => { if (x[0] === key) pos = totals.findIndex(t => t[1] === x[1]) + 1; });
     const ranks = window.rank ? rank.ranks : [{ n: 'Aspirant', at: 0 }];
-    let level = 0; ranks.forEach((rk, i) => { if (total >= rk.at) level = i; });
+    let level = 0; ranks.forEach((rk, i) => { if (total + rz >= rk.at) level = i; });
     const mySelfies = (y === year && items ? items : await fetch(`${DB}/dossier/${y}.json`).then(r => r.json()).then(o => Object.entries(o || {}).map(([id, x]) => ({ id, ...x }))).catch(() => []))
       .filter(i => typeof i.name === 'string' && i.name.trim().toLowerCase() === key).sort((a, b) => b.t - a.t);
     let photo = mySelfies[0] ? mySelfies[0].th : null;
     if (mySelfies[0]) try { const j = await fetch(`${DB}/dossierFoto/${y}/${mySelfies[0].id}.json`).then(r => r.json()); if (j && j.d) photo = j.d; } catch (e) {}
-    return { me, y, total, bars, days, best, month, wday, pos, of: totals.length, level, rank: ranks[level].n, selfies: mySelfies.length, photo };
+    return { me, y, total, rz, tg, bars, days, best, month, wday, pos, of: totals.length, level, rank: ranks[level].n, selfies: mySelfies.length, photo };
   }
 
   function verdict(s) {
@@ -262,6 +271,7 @@
       ['Drukste maand', s.month ? MONTHS[s.month[0]] : '-'],
       ['Favoriete avond', s.wday ? DAYS[s.wday[0]] : '-'],
       ['Selfies in dossier', String(s.selfies)],
+      ["Razzia's meegemaakt", s.rz ? s.rz + (s.tg ? ' (' + s.tg + ' tettergenocide' + (s.tg === 1 ? ')' : 's)') : '') : '-'],
     ];
     for (const [k, v] of rows) {
       x.font = mono(28, 'normal'); x.textAlign = 'left'; x.fillText(k, 110, y);

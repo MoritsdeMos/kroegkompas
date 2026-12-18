@@ -87,9 +87,10 @@
     const out = [];
     for (const k in byName) {
       const m = byName[k], per = [0, 0];
-      for (const key of m.keys) { const i = +key[0]; if (per[i] != null) per[i]++; }
-      const total = per[0] + per[1];
-      if (total) out.push({ id: m.ids.includes(who.id) ? who.id : m.ids[0], name: m.name, per, total });
+      let rz = 0, tg = 0;   // r = razzia meegemaakt (bonuspunt), g = het was een tettergenocide (geen punt)
+      for (const key of m.keys) { if (key[0] === 'r') rz++; else if (key[0] === 'g') tg++; else { const i = +key[0]; if (per[i] != null) per[i]++; } }
+      const total = per[0] + per[1] + rz;
+      if (total) out.push({ id: m.ids.includes(who.id) ? who.id : m.ids[0], name: m.name, per, total, rz, tg });
     }
     out.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
     let pos = 0, last = -1;
@@ -97,7 +98,7 @@
     return out;
   }
   const keer = n => n + (n === 1 ? ' keer' : ' keer');
-  const split = p => `${SHORT[0]} ${p.per[0]} · ${SHORT[1]} ${p.per[1]}`;
+  const split = p => `${SHORT[0]} ${p.per[0]} · ${SHORT[1]} ${p.per[1]}` + (p.rz ? ` · 🚨 ${p.rz} razzia${p.rz === 1 ? '' : "'s"}` + (p.tg ? ` (${p.tg}× tettergenocide)` : '') : '');
 
   function medal(n) {
     const c = n === 2 ? ['#ffffff', '#c7ccd3', '#7b838d'] : ['#ffd9b0', '#c9803f', '#7a4313'];
@@ -166,7 +167,7 @@
       const b = el('b', null, champs.map(p => p.name).join(' & ')); pr.append(b, ' (' + keer(champs[0].total) + ')');
       body.append(pr);
     }
-    body.append(el('p', 'rempty', 'Je krijgt 1 punt per kroeg per avond. Op 1 januari begint de lijst opnieuw, en je rang ook.'));
+    body.append(el('p', 'rempty', 'Je krijgt 1 punt per kroeg per avond, en 1 bonuspunt als je bij een razzia bent (4 man of meer tegelijk op locatie). Op 1 januari begint de lijst opnieuw, en je rang ook.'));
     const lad = el('div', 'ladder');
     RANKS.forEach((rk, i) => { const row = el('div', 'lrow'); row.innerHTML = badge(i, 22); row.append(el('span', null, rk.n), el('b', null, rk.at)); lad.append(row); });
     body.append(lad);
@@ -225,7 +226,7 @@
       `<path d="M12 1.2 L21 4.2 V11 C21 16.8 16.8 20.8 12 22.8 C7.2 20.8 3 16.8 3 11 V4.2 Z" fill="url(#${id}s)" stroke="url(#${id}m)" stroke-width="${top ? 2 : 1.5}"/>` +
       marks + '</svg>';
   }
-  let counts = {}, myKeys = new Set();
+  let counts = {}, myKeys = new Set(), loaded = false;
   const keyOf = n => String(n || '').replace(/ \(jij\)$/, '').trim().toLowerCase();
   function info(name) {
     const c = counts[keyOf(name)] || 0, l = levelOf(c), nx = RANKS[l + 1];
@@ -241,8 +242,9 @@
     if (cur && typeof cur === 'object') for (const id in cur) {
       const r = cur[id]; if (!r || typeof r.name !== 'string' || !r.v) continue;
       const k = keyOf(r.name), set = cnt[k] || (cnt[k] = new Set());
-      for (const key in r.v) if (r.v[key] === true) { set.add(key); if (k === meKey) mine.add(key); }
+      for (const key in r.v) if (r.v[key] === true) { if (key[0] !== 'g') set.add(key); if (k === meKey) mine.add(key); }
     }
+    loaded = true;
     counts = {}; for (const k in cnt) counts[k] = cnt[k].size;
     myKeys = mine;
     for (const raw of years) if (raw && typeof raw === 'object') for (const id in raw) {
@@ -292,6 +294,21 @@
       if (after.level > before.level && window.kkPromote) setTimeout(() => kkPromote(after.level, after.rank, badge(after.level, 220)), 1200);
       who.paint();
       patch({ name: n, ['v/' + key]: true }).then(() => setTimeout(loadStreaks, 500));
+    },
+    // razzia-bonus: 1 extra punt per razzia per kroeg per avond; bij tettergenocide ook een g-sleutel (geen punt)
+    bonus(i, lvl) {
+      const n = who.name();
+      if (!n || who.test || !loaded || !(i === 0 || i === 1)) return false;
+      const { day } = nightDate(), rk = 'r' + i + '_' + day, gk = 'g' + i + '_' + day, body = {};
+      const before = info(n);
+      if (!myKeys.has(rk)) { myKeys.add(rk); counts[keyOf(n)] = (counts[keyOf(n)] || 0) + 1; body['v/' + rk] = true; }
+      if (lvl >= 2 && !myKeys.has(gk)) { myKeys.add(gk); body['v/' + gk] = true; }
+      if (!Object.keys(body).length) return true;
+      const after = info(n);
+      skin(); who.paint();
+      if (after.level > before.level && window.kkPromote) setTimeout(() => kkPromote(after.level, after.rank, badge(after.level, 220)), 4000);
+      patch({ name: n, ...body }).then(() => setTimeout(loadStreaks, 500));
+      return true;
     },
     info, badge, ranks: RANKS,
     streak,
