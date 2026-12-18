@@ -86,7 +86,9 @@
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+  let lastDraw = null;
   function draw(list, prev, year) {
+    lastDraw = [list, prev, year];
     $('rankTitle').textContent = 'Ranglijst ' + year;
     const body = $('rankBody'); body.textContent = '';
     if (!list) { body.append(el('p', 'rempty', 'Ranglijst laden…')); return; }
@@ -96,7 +98,7 @@
       const leaders = list.filter(p => p.pos === 1);
       const c = el('div', 'champ'); c.innerHTML = CROWN;
       c.append(el('div', 'lbl', leaders.length > 1 ? 'Gedeeld bovenaan' : 'Bovenaan'));
-      c.append(el('div', 'nm', leaders.map(p => p.name).join(' & ')));
+      c.append(el('div', 'nm', leaders.map(p => p.name + (streak(p.name) ? ' 🔥' + streak(p.name) : '')).join(' & ')));
       c.append(el('div', 'pt', keer(leaders[0].total) + ' op locatie'));
       if (leaders.length === 1) c.append(el('div', 'sub', split(leaders[0])));
       body.append(c);
@@ -107,7 +109,7 @@
           const li = el('li', 'rrow' + (p.id === who.id ? ' me' : ''));
           li.append(el('span', 'pos', p.pos));
           const w = el('span', 'who2');
-          w.append(el('span', 'nm', p.name + (p.id === who.id ? ' (jij)' : '')));
+          w.append(el('span', 'nm', p.name + (p.id === who.id ? ' (jij)' : '') + (streak(p.name) ? '  🔥' + streak(p.name) : '')));
           w.append(el('span', 'sub', split(p)));
           li.append(w, el('span', 'pt', p.total));
           ul.append(li);
@@ -148,15 +150,48 @@
     const { year } = nightDate();
     return fetch(`${BASE}/${year}/${who.id}.json`, { method: 'PATCH', body: JSON.stringify(body) }).catch(() => {});
   }
+  // ---------- streak: weken op rij met minstens één avond op locatie ----------
+  const weekOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return Math.floor((Date.UTC(y, m - 1, d) / 864e5 + 3) / 7); };  // maandag = nieuwe week
+  let streaks = {};
+  function calcStreaks(...years) {
+    const weeks = {};
+    for (const raw of years) if (raw && typeof raw === 'object') for (const id in raw) {
+      const r = raw[id];
+      if (!r || typeof r.name !== 'string' || !r.v || typeof r.v !== 'object') continue;
+      const k = r.name.trim().toLowerCase(), set = weeks[k] || (weeks[k] = new Set());
+      for (const key in r.v) { const m = /^[01]_(\d{4}-\d{2}-\d{2})$/.exec(key); if (m && r.v[key] === true) set.add(weekOf(m[1])); }
+    }
+    const nowW = weekOf(nightDate().day), out = {};
+    for (const k in weeks) {
+      const set = weeks[k];
+      let w = set.has(nowW) ? nowW : set.has(nowW - 1) ? nowW - 1 : null, n = 0;   // deze week nog niet geweest? streak loopt nog
+      while (w != null && set.has(w)) { n++; w--; }
+      if (n >= 2) out[k] = n;
+    }
+    streaks = out;
+  }
+  async function loadStreaks() {
+    const y = thisYear();
+    try {
+      const [a, b] = await Promise.all([y, y - 1].map(yr => fetch(`${BASE}/${yr}.json`).then(r => r.json()).catch(() => null)));
+      calcStreaks(a, b); who.paint();
+      if (!sec.hidden && lastDraw && lastDraw[0]) draw(...lastDraw);
+    } catch (e) {}
+  }
+  const streak = n => streaks[String(n || '').replace(/ \(jij\)$/, '').trim().toLowerCase()] || 0;
+
   window.rank = {
     point(i) {
       const n = who.name();
       if (!n || !(i === 0 || i === 1)) return;
       const { day } = nightDate();
-      patch({ name: n, ['v/' + i + '_' + day]: true });
+      patch({ name: n, ['v/' + i + '_' + day]: true }).then(() => setTimeout(loadStreaks, 500));
     },
+    streak,
     rename() { const n = who.name(); if (n) patch({ name: n }); },
     open
   };
   if (location.hash === '#ranglijst') open();
+  loadStreaks();
+  setInterval(() => { if (!document.hidden) loadStreaks(); }, 5 * 60 * 1000);
 })();

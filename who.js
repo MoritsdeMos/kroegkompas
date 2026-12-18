@@ -58,6 +58,9 @@
   #home.hasPosters h1{font-size:clamp(32px,9.5vw,50px);padding-top:38px}
   #home.hasPosters{gap:10px}
   .who .ava{display:none}
+  .flame{font:800 12px Archivo,sans-serif;margin-left:2px;white-space:nowrap}
+  .whoNav .flame{font-size:14px}
+  .pflame{position:absolute;right:2px;top:1px;font:800 9px/1 Archivo,sans-serif;background:#14110f;color:#ffd35c;border-radius:999px;padding:2px 4px;box-shadow:0 2px 4px #0008;white-space:nowrap}
   .whoNav .ava{border-color:var(--gold);width:30px;height:30px;vertical-align:-10px;line-height:26px}`;
   document.head.appendChild(css);
 
@@ -75,7 +78,7 @@
   function posters(i, list) {
     const box = $('posters' + i); if (!box) return;
     const withFoto = list.filter(n => typeof n === 'object' && n.foto);
-    const key = withFoto.map(n => n.name + n.foto.length).join('|');
+    const key = withFoto.map(n => n.name + n.foto.length + (window.rank && rank.streak ? rank.streak(n.name) : '')).join('|');
     if (box.dataset.key === key) return;
     box.dataset.key = key; box.textContent = '';
     box.hidden = !withFoto.length;
@@ -87,6 +90,8 @@
       const h = document.createElement('div'); h.className = 'pw'; h.textContent = 'WANTED';
       const img = document.createElement('img'); img.src = n.foto; img.alt = '';
       const nm = document.createElement('div'); nm.className = 'pn'; nm.textContent = n.name.replace(/ \(jij\)$/, '');
+      const st = window.rank && rank.streak ? rank.streak(n.name) : 0;
+      if (st) { const f = document.createElement('span'); f.className = 'pflame'; f.textContent = '🔥' + st; p.append(f); }
       const rw = document.createElement('div'); rw.className = 'pr'; rw.textContent = 'Op locatie';
       p.append(h, img, nm, rw); box.append(p);
     });
@@ -138,6 +143,8 @@
           n = n.name;
         }
         const b = document.createElement('b'); b.textContent = n; el.append(b);
+        const st = window.rank && rank.streak ? rank.streak(n) : 0;
+        if (st) { const f = document.createElement('span'); f.className = 'flame'; f.title = st + ' weken op rij'; f.textContent = '🔥' + st; el.append(f); }
       });
     }
     if (first) el.textContent = 'Nog niemand gezien';
