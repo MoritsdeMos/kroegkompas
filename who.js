@@ -68,6 +68,7 @@
       ls('kk_name', name || null); ls('kk_asked', '1');
       m.remove(); paint();
       if (name && mine.state !== 'weg') send();
+      if (window.rank) rank.rename();
     });
     m.querySelector('.skip').addEventListener('click', () => {
       if (name && mine.state !== 'weg') { const n = name; name = ''; mine = { place: null, state: 'weg' }; sendAs(n); }
@@ -185,7 +186,8 @@
     going: i => set(i, 'onderweg'),
     arrived: i => set(i, 'er'),
     cancel: () => { if (mine.state === 'onderweg') set(null, 'weg'); },
-    paint
+    paint, db: DB, id: me, test: TEST,
+    name: () => name
   };
 
   paint();

@@ -201,7 +201,7 @@ function render(){
   if (!hasCompass) $('status').textContent = 'Geen kompas gevonden: de pijl wijst ten opzichte van het noorden (boven = noord).';
   else if (pos.acc > 40) $('status').textContent = `GPS is nog onnauwkeurig (±${Math.round(pos.acc)} m). Loop even naar buiten.`;
   else $('status').textContent = 'Volg de pijl!';
-  if (!arrived && d <= Math.max(ARRIVE_M, Math.min(pos.acc||0, 35))) { arrived = true; party(); if (window.who) who.arrived(PLACES.indexOf(target)); }
+  if (!arrived && d <= Math.max(ARRIVE_M, Math.min(pos.acc||0, 35))) { arrived = true; party(); if (window.who) who.arrived(PLACES.indexOf(target)); if (window.rank) rank.point(PLACES.indexOf(target)); }
 }
 
 function onOrient(e){
@@ -311,5 +311,6 @@ if (location.hash === '#demo') {
 <script src="chase.js"></script>
 <script src="owl.js"></script>
 <script src="who.js"></script>
+<script src="rank.js"></script>
 </body>
 </html>
