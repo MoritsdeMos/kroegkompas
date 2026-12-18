@@ -76,7 +76,7 @@
   // ---------- alarmscherm ----------
   let open = null;
   function sirenNow(lvl) {
-    try { if (window.kkSiren && (!window.kkSirenOn || kkSirenOn())) { kkSiren(); if (lvl === 2) setTimeout(kkSiren, 3600); } } catch (e) {}
+    try { if (window.kkSiren) { kkSiren(); if (lvl === 2) setTimeout(kkSiren, 3600); } } catch (e) {}
     if (navigator.vibrate) navigator.vibrate(lvl === 2 ? [300, 100, 300, 100, 300, 100, 600] : [200, 100, 200, 100, 400]);
   }
   function alarm(i, lvl, n) {

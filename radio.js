@@ -1,9 +1,9 @@
 // Politieradio op het kompasscherm: af en toe zacht radiogekraak met een korte melding,
 // gemaakt van echte gegevens (afstand, wie er al is, wie ook onderweg is).
-// Uit te zetten bij "🔊 Geluid" (kk_radio = '0'). Testen: #radio
+// Testen: #radio
 (() => {
   const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const on = () => ls('kk_radio') !== '0';
+  const on = () => true;   // altijd aan; wie geen geluid wil zet zijn telefoon op stil
   const $ = id => document.getElementById(id);
   const SHORT = ['Laurentius', 'De Pui'];
   const TEST = location.hash === '#radio';
