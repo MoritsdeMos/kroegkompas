@@ -105,11 +105,11 @@
 
   function paint() {
     const c = current();
-    PLACES.forEach((_, i) => { const el = $('who' + i); if (el) fill(el, [['Er al:', c[i].er], ['Onderweg:', c[i].onderweg]]); });
+    PLACES.forEach((_, i) => { const el = $('who' + i); if (el) fill(el, [['Op locatie:', c[i].er], ['Onderweg:', c[i].onderweg]]); });
     $('whoName').textContent = name ? '👤 ' + name : '👤 Naam invullen';
     $('whoLeave').hidden = !(name && mine.state === 'er');
     const nameEl = $('navName'), i = PLACES.indexOf(nameEl && nameEl.textContent);
-    if (i >= 0) fill(navLine, [['Er al:', c[i].er], ['Ook onderweg:', c[i].onderweg.filter(n => !n.endsWith('(jij)'))]]);
+    if (i >= 0) fill(navLine, [['Op locatie:', c[i].er], ['Ook onderweg:', c[i].onderweg.filter(n => !n.endsWith('(jij)'))]]);
   }
 
   // ---------- netwerk ----------
