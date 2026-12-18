@@ -29,7 +29,7 @@
   ];
 
   // Hoe vaak de bijzondere scènes voorkomen (kans per keer dat ze voorbij rennen)
-  const KANS_MOONWALK = 0.30;
+  const KANS_MOONWALK = 0.20;
   const KANS_SJAAL = 0.15;        // biertjes met rijsthoed en witte sjaal
   const KANS_OMGEDRAAID = 0.15;   // daarna volgt altijd de wraak van de 5 agenten
   const KANS_STRUIKEL = 0.15;     // achterste biertje struikelt, wordt bijna gepakt, krabbelt op
