@@ -58,14 +58,23 @@
     '<circle cx="20" cy="42" r="2" fill="#e4572e"/><circle cx="32" cy="42" r="2" fill="#4cc9f0"/><circle cx="44" cy="42" r="2" fill="#e4572e"/></svg>';
 
   function tally(raw) {
-    const out = [];
+    // dezelfde naam op meerdere toestellen telt als één persoon; dubbele avonden tellen één keer
+    const byName = {};
     if (raw && typeof raw === 'object') for (const id in raw) {
       const r = raw[id];
       if (!r || typeof r.name !== 'string' || !r.name.trim()) continue;
-      const per = [0, 0];
-      if (r.v && typeof r.v === 'object') for (const k in r.v) { const i = +k[0]; if (per[i] != null && r.v[k] === true) per[i]++; }
+      const k = r.name.trim().toLowerCase();
+      const m = byName[k] || (byName[k] = { ids: [], name: r.name.trim().slice(0, 20), keys: new Set() });
+      m.ids.push(id);
+      if (id === who.id) m.name = r.name.trim().slice(0, 20);
+      if (r.v && typeof r.v === 'object') for (const key in r.v) if (r.v[key] === true) m.keys.add(key);
+    }
+    const out = [];
+    for (const k in byName) {
+      const m = byName[k], per = [0, 0];
+      for (const key of m.keys) { const i = +key[0]; if (per[i] != null) per[i]++; }
       const total = per[0] + per[1];
-      if (total) out.push({ id, name: r.name.slice(0, 20), per, total });
+      if (total) out.push({ id: m.ids.includes(who.id) ? who.id : m.ids[0], name: m.name, per, total });
     }
     out.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
     let pos = 0, last = -1;

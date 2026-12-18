@@ -145,7 +145,16 @@
 
   function current() {
     const t = now(), out = PLACES.map(() => ({ er: [], onderweg: [] }));
+    // één naam = één persoon: per naam alleen de nieuwste status (bv. Safari én beginscherm-app)
+    const best = {}, mineKey = name.trim().toLowerCase();
     for (const id in people) {
+      const p = people[id], k = p.name.trim().toLowerCase();
+      if (!k) continue;
+      const cur = best[k];
+      if (k === mineKey && cur === me) continue;
+      if (!cur || id === me && k === mineKey || people[cur].t < p.t) best[k] = id;
+    }
+    for (const id of Object.values(best)) {
       const p = people[id];
       if (p.state === 'weg' || p.place == null || !out[p.place] || !MAX_AGE[p.state]) continue;
       if (t - p.t > MAX_AGE[p.state]) continue;
