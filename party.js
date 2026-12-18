@@ -92,6 +92,18 @@
 
   const line = (attrs, p) => el('line', { 'stroke-linecap': 'round', ...attrs }, p);
   const setLine = (l, a, b) => { l.setAttribute('x1', a[0].toFixed(1)); l.setAttribute('y1', a[1].toFixed(1)); l.setAttribute('x2', b[0].toFixed(1)); l.setAttribute('y2', b[1].toFixed(1)); };
+  // ledemaat als taps toelopende mouw: vierhoek + ronde uiteinden
+  function limb(fill, p) {
+    const g = el('g', { fill, stroke: '#0c1428', 'stroke-width': .9, 'paint-order': 'stroke' }, p);
+    return { g, q: el('path', {}, g), c1: el('circle', { stroke: 'none' }, g), c2: el('circle', { stroke: 'none' }, g) };
+  }
+  function setLimb(L, a, b, wa, wb) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    const f = v => v.toFixed(1);
+    L.q.setAttribute('d', `M${f(a[0] + nx * wa)} ${f(a[1] + ny * wa)} L${f(b[0] + nx * wb)} ${f(b[1] + ny * wb)} L${f(b[0] - nx * wb)} ${f(b[1] - ny * wb)} L${f(a[0] - nx * wa)} ${f(a[1] - ny * wa)} Z`);
+    L.c1.setAttribute('cx', f(a[0])); L.c1.setAttribute('cy', f(a[1])); L.c1.setAttribute('r', wa);
+    L.c2.setAttribute('cx', f(b[0])); L.c2.setAttribute('cy', f(b[1])); L.c2.setAttribute('r', wb);
+  }
   function ik(S, T, L1, L2, side) {
     let dx = T[0] - S[0], dy = T[1] - S[1], d = Math.hypot(dx, dy);
     const max = L1 + L2 - .01; if (d > max) { dx *= max / d; dy *= max / d; d = max; }
@@ -103,8 +115,8 @@
   // ---------- agent (lokaal: voeten op y=0, kijkt naar rechts) ----------
   const cop = el('g', {}, actors);
   const copShadow = el('ellipse', { rx: 34, ry: 6, fill: '#000', opacity: .6 }, shadows);
-  const armB = { a: line({ stroke: '#1c2948', 'stroke-width': 9.5 }, cop), b: line({ stroke: '#1c2948', 'stroke-width': 8 }, cop) };
-  const handB = el('circle', { r: 4.3, fill: 'url(#pSkin)' }, cop);
+  const armB = { a: limb('#1a2542', cop), b: limb('#1a2542', cop) };
+  const handB = el('ellipse', { rx: 4.6, ry: 3.6, fill: '#c48f6c' }, cop);
   cop.insertAdjacentHTML('beforeend', `
     <path d="M-4 -62 L-9 -31 L-12 -2" stroke="#1a2238" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M4 -62 L8 -31 L11 -2" stroke="url(#pPants)" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -142,8 +154,19 @@
     <g class="liq"><path d="M-6.6 -19 C-7.4 -12 -5.8 -6 -5.2 0 L5.2 0 C5.8 -6 7.4 -12 6.6 -19 Z" fill="url(#pBeer)"/></g>
     <path d="M-7.6 -24 Q-4 -29 0 -27 Q4 -30 7.6 -24 L7 -19 L-6.6 -19 Z" fill="url(#pFoam)"/>
     <path d="M-7 -24 C-8 -14 -6 -6 -5.5 0 L5.5 0 C6 -6 8 -14 7 -24" fill="url(#pGlassHi)" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>`;
-  const armF = { a: line({ stroke: '#3a5290', 'stroke-width': 9.5 }, cop), b: line({ stroke: '#3a5290', 'stroke-width': 8 }, cop) };
-  const handF = el('circle', { r: 4.6, fill: 'url(#pSkin)' }, cop);
+  const armF = { a: limb('#3d5694', cop), b: limb('#364d86', cop) };
+  const elbowShade = el('circle', { r: 4.2, fill: '#3a5290' }, cop);
+  const cuffF = el('line', { stroke: '#1d2c52', 'stroke-width': 9.6, 'stroke-linecap': 'butt' }, cop);
+  // hand die het glas omklemt: duim achter, vingers voor het glas
+  const handF = el('g', {}, cop);
+  handF.innerHTML = `
+    <ellipse cx="-1" cy="0" rx="5.2" ry="4.6" fill="url(#pSkin)"/>
+    <g fill="#e2ac86" stroke="#a8714f" stroke-width=".5">
+      <rect x="1.5" y="-5.2" width="7.6" height="3" rx="1.5"/>
+      <rect x="2" y="-2.1" width="7.8" height="3" rx="1.5"/>
+      <rect x="1.8" y="1" width="7.2" height="2.9" rx="1.45"/>
+      <rect x="1.2" y="3.9" width="6" height="2.6" rx="1.3"/>
+    </g>`;
 
   // ---------- biertjes van achteren, handen in de boeien ----------
   function makePerp() {
@@ -175,14 +198,6 @@
   }
   const perps = [makePerp(), makePerp(), makePerp()];
 
-  // ---------- politielint ----------
-  const tapePath = el('path', { id: 'pTapeP', fill: 'none', stroke: '#f2f2ee', 'stroke-width': 11 }, tape);
-  const tapeStripes = el('path', { fill: 'none', stroke: '#d6281f', 'stroke-width': 11, 'stroke-dasharray': '10 10' }, tape);
-  const tapeText = el('text', { 'font-family': 'Archivo Black,sans-serif', 'font-size': 7, fill: '#111', 'letter-spacing': 1, dy: 2.5 }, tape);
-  const tp = el('textPath', { href: '#pTapeP', startOffset: '4%' }, tapeText);
-  tp.textContent = 'POLITIE   AFZETTING   POLITIE   AFZETTING';
-  const tapeShadow = el('path', { fill: 'none', stroke: '#000', 'stroke-width': 11, opacity: .35, filter: 'url(#pBlur3)' });
-  tape.insertBefore(tapeShadow, tapePath);
   svg.insertBefore(spill, vignette);   // zwaailicht valt ook over de figuren
 
   // ---------- opbouw afhankelijk van de schermverhouding ----------
@@ -247,21 +262,27 @@
     const c = t % 7;
     const toMouth = smooth((c - 3.2) / .7) - smooth((c - 5.6) / .7);
     const lift = .5 + .5 * sin(c * 1.2);
-    const shoulderF = [3, -120], shoulderB = [-3, -120];
-    const holdHand = [24 + 2 * lift, -104 - 4 * lift];
-    const sipHand = [27, -131];
+    const shoulderF = [4, -118], shoulderB = [-4, -118];
+    const holdHand = [22 + 1.5 * lift, -103 - 3 * lift];
+    const sipHand = [28, -130];
     const hand = [holdHand[0] + (sipHand[0] - holdHand[0]) * toMouth, holdHand[1] + (sipHand[1] - holdHand[1]) * toMouth];
-    const [eF] = ik(shoulderF, hand, 20, 19, 1);
-    setLine(armF.a, shoulderF, eF); setLine(armF.b, eF, hand);
-    handF.setAttribute('cx', hand[0].toFixed(1)); handF.setAttribute('cy', hand[1].toFixed(1));
+    const [eF] = ik(shoulderF, hand, 23, 21, -1);   // elleboog omlaag, niet opzij
+    // pols iets voor de hand, zodat de mouw netjes in de manchet eindigt
+    const fx = hand[0] - eF[0], fy = hand[1] - eF[1], fl = Math.hypot(fx, fy) || 1;
+    const wrist = [hand[0] - fx / fl * 5, hand[1] - fy / fl * 5];
+    setLimb(armF.a, shoulderF, eF, 6.2, 5.2); setLimb(armF.b, eF, wrist, 5.1, 4.4);
+    elbowShade.setAttribute('cx', eF[0].toFixed(1)); elbowShade.setAttribute('cy', eF[1].toFixed(1));
+    const cuffA = [wrist[0] - fx / fl * 2.5, wrist[1] - fy / fl * 2.5];
+    setLine(cuffF, cuffA, wrist);
     const tilt = -66 * toMouth;
-    pint.setAttribute('transform', `translate(${(hand[0] + 1).toFixed(1)} ${(hand[1] + 4).toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+    handF.setAttribute('transform', `translate(${hand[0].toFixed(1)} ${hand[1].toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+    pint.setAttribute('transform', `translate(${(hand[0] + 5).toFixed(1)} ${(hand[1] + 9).toFixed(1)}) rotate(${tilt.toFixed(1)} -5 -9)`);
     const level = 1 - .5 * smooth((c - 3.9) / 1.6);
     pint.querySelector('.liq').setAttribute('transform', `translate(0 0) scale(1 ${level.toFixed(3)})`);
     // andere hand in de zij
-    const hip = [-12, -66];
-    const [eB] = ik(shoulderB, hip, 20, 19, -1);
-    setLine(armB.a, shoulderB, eB); setLine(armB.b, eB, hip);
+    const hip = [-13, -74];
+    const [eB] = ik(shoulderB, hip, 23, 21, -1);
+    setLimb(armB.a, shoulderB, eB, 6, 5); setLimb(armB.b, eB, hip, 5, 4.2);
     handB.setAttribute('cx', hip[0]); handB.setAttribute('cy', hip[1]);
     head.setAttribute('transform', `translate(1 -144) rotate(${(-4 - 14 * toMouth + 1.5 * sin(t * 1.3)).toFixed(1)} 0 8)`);
     const breathe = 1 + .006 * sin(t * 2.2);
@@ -276,12 +297,6 @@
         b.e.setAttribute('cx', b.x.toFixed(1)); b.e.setAttribute('cy', b.y.toFixed(1));
       }
     });
-
-    // lint wappert een beetje
-    const y1 = GROUND + 2, y2 = GROUND + 22, sag = 10 + 3 * sin(t * 2.1);
-    const d = `M128 ${y2} Q${(W + 138) / 2} ${((y1 + y2) / 2 + sag).toFixed(1)} ${W + 10} ${y1}`;
-    tapePath.setAttribute('d', d); tapeStripes.setAttribute('d', d);
-    tapeShadow.setAttribute('d', `M128 ${y2 + 8} Q${(W + 138) / 2} ${((y1 + y2) / 2 + sag + 8).toFixed(1)} ${W + 10} ${y1 + 8}`);
   }
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
