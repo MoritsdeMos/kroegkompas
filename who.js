@@ -59,7 +59,7 @@
     if ($('whoModal')) return;
     const m = document.createElement('div');
     m.id = 'whoModal';
-    m.innerHTML = '<form><h3>Wie ben jij?</h3><p>Dan zien je vrienden of je onderweg bent of er al bent. Alleen je naam wordt gedeeld, niet je locatie.</p><input id="whoInput" maxlength="20" autocomplete="nickname" placeholder="Je naam"><div class="row"><button type="button" class="skip">Niet delen</button><button type="submit" class="ok">Opslaan</button></div></form>';
+    m.innerHTML = '<form><h3>Wie ben jij?</h3><p>Dan zien je vrienden of je onderweg bent of op locatie. Alleen je naam wordt gedeeld, niet je locatie.</p><input id="whoInput" maxlength="20" autocomplete="nickname" placeholder="Je naam"><div class="row"><button type="button" class="skip">Niet delen</button><button type="submit" class="ok">Opslaan</button></div></form>';
     document.body.appendChild(m);
     const inp = $('whoInput'); inp.value = name;
     m.querySelector('form').addEventListener('submit', e => {
