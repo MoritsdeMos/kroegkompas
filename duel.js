@@ -58,6 +58,7 @@
 
   // ---------- data ----------
   let duels = {}, rang = {}, loaded = false, loading = null;
+  const HIDE = new Set(['-P9A6iD4vcKORNc7SYuO']);   // testduel bij het controleren van de regels
   const rangAt = {};   // wanneer een jaar voor het laatst is opgehaald
 
   async function getYear(y, fresh) {
@@ -75,7 +76,7 @@
         duels = {};
         if (raw && typeof raw === 'object') for (const id in raw) {
           const d = raw[id];
-          if (!d || typeof d.a !== 'string' || typeof d.b !== 'string') continue;
+          if (!d || typeof d.a !== 'string' || typeof d.b !== 'string' || HIDE.has(id)) continue;
           duels[id] = { id, a: d.a.trim().slice(0, 20), b: d.b.trim().slice(0, 20), t: +d.t || 0, s: String(d.s), st: +d.st || 0 };
         }
         const y = new Date(now() - 6 * 3600e3).getFullYear(), years = new Set([y, y - 1]);
