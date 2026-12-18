@@ -16,6 +16,8 @@
   let mine = { place: null, state: 'weg' };
   let people = {};          // id -> {name, place, state, t}
   let beat = null;
+  let fotos = {};           // id -> {f, d}  (selfies van wie op locatie is)
+  const FOTO = URL_.replace(/\/kroeg$/, '/foto');
 
   const now = () => Date.now() / 1000;
   const $ = id => document.getElementById(id);
@@ -39,7 +41,9 @@
   #whoModal .row{display:flex;gap:10px}
   #whoModal button{flex:1;border:0;border-radius:12px;padding:12px;font:600 15px Archivo,sans-serif;cursor:pointer;min-height:44px}
   #whoModal .ok{background:var(--gold);color:#14110f}
-  #whoModal .skip{background:#ffffff1a;color:var(--ink)}`;
+  #whoModal .skip{background:#ffffff1a;color:var(--ink)}
+  .ava{display:inline-block;width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:-7px;margin-right:4px;border:2px solid #14110f;background:#14110f22;font-size:12px;line-height:20px;text-align:center}
+  .whoNav .ava{border-color:var(--gold);width:30px;height:30px;vertical-align:-10px;line-height:26px}`;
   document.head.appendChild(css);
 
   const chip = document.createElement('div');
@@ -88,7 +92,16 @@
       if (!first) el.append(' · ');
       first = false;
       el.append(label + ' ');
-      names.forEach((n, k) => { if (k) el.append(', '); const b = document.createElement('b'); b.textContent = n; el.append(b); });
+      names.forEach((n, k) => {
+        if (k) el.append(', ');
+        if (typeof n === 'object') {
+          const f = n.foto ? document.createElement('img') : document.createElement('span');
+          f.className = 'ava'; if (n.foto) { f.src = n.foto; f.alt = ''; } else f.textContent = '📷';
+          el.append(f);
+          n = n.name;
+        }
+        const b = document.createElement('b'); b.textContent = n; el.append(b);
+      });
     }
     if (first) el.textContent = 'Nog niemand gezien';
   }
@@ -99,7 +112,8 @@
       const p = people[id];
       if (p.state === 'weg' || p.place == null || !out[p.place] || !MAX_AGE[p.state]) continue;
       if (t - p.t > MAX_AGE[p.state]) continue;
-      out[p.place][p.state].push(id === me ? p.name + ' (jij)' : p.name);
+      const nm = id === me ? p.name + ' (jij)' : p.name;
+      out[p.place][p.state].push(p.state === 'er' ? { name: nm, foto: p.f && fotos[id] && fotos[id].f === p.f ? fotos[id].d : null } : nm);
     }
     return out;
   }
@@ -118,13 +132,20 @@
     if (TEST || !n) return;
     const msg = { name: n, state: mine.state, t: Math.round(now()) };
     if (mine.place != null) msg.place = mine.place;
+    if (mine.state === 'er' && mine.f) msg.f = mine.f;
     people[me] = msg;
     fetch(URL_ + '/' + me + '.json', { method: 'PUT', body: JSON.stringify(msg) }).catch(() => {});
   }
   function send() { sendAs(name); paint(); }
 
+  function dropFoto() {
+    if (!mine.f && !fotos[me]) return;
+    delete fotos[me];
+    if (!TEST) fetch(FOTO + '/' + me + '.json', { method: 'DELETE' }).catch(() => {});
+  }
   function set(place, state) {
-    mine = { place, state };
+    dropFoto();                       // elke aankomst = nieuwe selfie
+    mine = { place, state, f: null };
     ls('kk_mine', JSON.stringify({ ...mine, t: now() }));
     clearInterval(beat); beat = null;
     if (state === 'onderweg') beat = setInterval(send, HEARTBEAT);
@@ -136,10 +157,31 @@
     if (raw && typeof raw === 'object') for (const id in raw) {
       const m = raw[id];
       if (!m || typeof m.name !== 'string') continue;
-      next[id] = { name: m.name.slice(0, 20), place: Number.isInteger(m.place) ? m.place : null, state: String(m.state), t: +m.t || 0 };
+      next[id] = { name: m.name.slice(0, 20), place: Number.isInteger(m.place) ? m.place : null, state: String(m.state), t: +m.t || 0, f: +m.f || null };
     }
     if (people[me] && (!next[me] || next[me].t < people[me].t)) next[me] = people[me];
     return next;
+  }
+
+  // selfies ophalen van wie op locatie is; verlopen selfies opruimen
+  const loading = {}, cleaned = {};
+  function sync() {
+    const t = now();
+    for (const id in people) {
+      const p = people[id];
+      const live = p.state === 'er' && t - p.t <= MAX_AGE.er;
+      if (p.f && live) {
+        if ((fotos[id] && fotos[id].f === p.f) || loading[id]) continue;
+        loading[id] = 1;
+        fetch(FOTO + '/' + id + '.json').then(r => r.json()).then(x => {
+          if (x && typeof x.d === 'string' && x.d.startsWith('data:image/jpeg;base64,')) { fotos[id] = { f: p.f, d: x.d }; paint(); }
+        }).catch(() => {}).finally(() => { delete loading[id]; });
+      } else if (p.f && !live && !TEST && !cleaned[id]) {
+        cleaned[id] = 1;
+        fetch(FOTO + '/' + id + '.json', { method: 'DELETE' }).catch(() => {});
+        fetch(URL_ + '/' + id + '/f.json', { method: 'DELETE' }).catch(() => {});
+      }
+    }
   }
 
   let polling = false;
@@ -148,7 +190,7 @@
     polling = true;
     try {
       const r = await fetch(URL_ + '.json');
-      people = clean(await r.json());
+      people = clean(await r.json()); sync();
       paint();
     } catch (e) { /* offline: laat oude lijst staan */ }
     polling = false;
@@ -167,19 +209,19 @@
         else { const parts = d.path.split('/').filter(Boolean);
           if (parts.length === 1) { if (d.data == null) delete raw[parts[0]]; else raw[parts[0]] = d.data; }
           else { raw[parts[0]] = { ...(raw[parts[0]] || {}), [parts[1]]: d.data }; } }
-        people = clean(raw); paint();
+        people = clean(raw); sync(); paint();
       } catch (err) {}
     };
     es.addEventListener('put', onUpd);
     es.addEventListener('patch', e => { try { const d = JSON.parse(e.data); const raw = { ...people }; const id = d.path.split('/').filter(Boolean)[0];
-      if (id) raw[id] = { ...(raw[id] || {}), ...d.data }; else Object.assign(raw, d.data); people = clean(raw); paint(); } catch (err) {} });
+      if (id) raw[id] = { ...(raw[id] || {}), ...d.data }; else Object.assign(raw, d.data); people = clean(raw); sync(); paint(); } catch (err) {} });
     es.onerror = () => { es.close(); es = null; setTimeout(live, 15000); };
   }
 
   // eigen status van vorige keer terughalen
   try {
     const s = JSON.parse(ls('kk_mine') || 'null');
-    if (s && s.state && MAX_AGE[s.state] && now() - s.t < MAX_AGE[s.state]) mine = { place: s.place, state: s.state };
+    if (s && s.state && MAX_AGE[s.state] && now() - s.t < MAX_AGE[s.state]) mine = { place: s.place, state: s.state, f: s.f || null };
   } catch (e) {}
 
   window.who = {
@@ -187,6 +229,15 @@
     arrived: i => set(i, 'er'),
     cancel: () => { if (mine.state === 'onderweg') set(null, 'weg'); },
     paint, db: DB, id: me, test: TEST,
+    state: () => mine.state,
+    foto(d) {
+      if (mine.state !== 'er') return;
+      const f = Math.round(now());
+      mine.f = f; fotos[me] = { f, d };
+      ls('kk_mine', JSON.stringify({ ...mine, t: now() }));
+      if (!TEST) fetch(FOTO + '/' + me + '.json', { method: 'PUT', body: JSON.stringify({ d, t: f }) }).catch(() => {});
+      send();
+    },
     name: () => name
   };
 

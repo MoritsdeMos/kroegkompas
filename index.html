@@ -76,6 +76,15 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 #party h2{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 80px);text-align:center;font:clamp(40px,11.5vw,64px)/1 Bangers,sans-serif;letter-spacing:.5px;color:var(--gold);text-shadow:0 3px 0 #000a,0 0 24px #000;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
 .again{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);border:0;border-radius:999px;background:#ffffff1f;color:var(--ink);font:600 14px Archivo,sans-serif;padding:10px 16px;min-height:44px;cursor:pointer;z-index:7}
 .again:focus-visible{outline:3px solid var(--gold)}
+.snap{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 40px));z-index:6;background:#1e2540f2;border:2px solid var(--gold);border-radius:22px;padding:20px;text-align:center;display:grid;gap:10px;justify-items:center;box-shadow:0 20px 50px #000c;animation:snapIn .35s ease-out}
+.snap h3{font:34px/1 Bangers,sans-serif;letter-spacing:.5px;color:var(--gold);margin:0}
+.snap p{font-size:14px;color:var(--ink);margin:0}
+.snap img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--gold)}
+.snapBtn{border:0;border-radius:999px;background:var(--gold);color:#14110f;font:700 17px Archivo,sans-serif;padding:13px 22px;min-height:48px;cursor:pointer}
+.snapBtn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.snap.done{animation:snapOut .5s ease-in 1.8s forwards}
+@keyframes snapIn{from{opacity:0;transform:translate(-50%,-40%)}}
+@keyframes snapOut{to{opacity:0;visibility:hidden}}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.spin{transition:none}#party h2{animation:none}}
@@ -134,6 +143,13 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 <section id="party" class="view" hidden>
   <svg id="partyScene" aria-hidden="true"></svg>
   <h2>Je bent er.<br>Prettige wedstrijd!</h2>
+  <div class="snap" id="snap" hidden>
+    <img id="snapImg" alt="" hidden>
+    <h3 id="snapTitle">Op locatie!</h3>
+    <p id="snapNote">Maak een selfie. Die zien je vrienden bij "Wie is er al?" zolang je hier bent.</p>
+    <button class="snapBtn" id="snapBtn">📸 Selfie maken</button>
+    <input type="file" accept="image/*" capture="user" id="snapIn" hidden>
+  </div>
   <button class="again" id="again">Terug naar start</button>
 </section>
 <canvas id="confetti" hidden></canvas>
@@ -249,6 +265,7 @@ function openPlace(i){
   $('status').textContent = 'Even je locatie zoeken…';
   $('home').hidden = true; $('nav').hidden = false;
   askCompass();   // moet direct in de tik gebeuren voor iPhone
+  unlockAudio();  // idem: geluid mag pas na een tik
   if (window.who) who.going(i);
   startGps();
   setTimeout(() => { if (!hasCompass && target) $('perm').hidden = false; }, 2500);
@@ -258,7 +275,7 @@ function home(){
   watchId = null; target = null;
   removeEventListener('deviceorientation', onOrient);
   removeEventListener('deviceorientationabsolute', onOrient);
-  stopConfetti();
+  stopConfetti(); hideSnap();
   $('nav').hidden = true; $('party').hidden = true; $('home').hidden = false;
   if (window.chaseStart) chaseStart();
   if (window.who) who.paint();
@@ -269,11 +286,89 @@ $('back').addEventListener('click', () => { if (window.who) who.cancel(); home()
 $('again').addEventListener('click', home);
 $('perm').addEventListener('click', askCompass);
 
+// ---- sirene (zelf gesynthetiseerd, tweetonig) ----
+let actx = null;
+function unlockAudio(){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource();
+    src.buffer = b; src.connect(actx.destination); src.start(0);
+  } catch (e) {}
+}
+function siren(){
+  if (!actx) unlockAudio();
+  if (!actx) return;
+  const t0 = actx.currentTime + .05, dur = 3.6, half = .45;
+  const o1 = actx.createOscillator(), o2 = actx.createOscillator();
+  o1.type = 'sawtooth'; o2.type = 'square';
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = .7;
+  const mix = actx.createGain(); mix.gain.value = .35;
+  const out = actx.createGain();
+  out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(.2, t0 + .06);
+  out.gain.setValueAtTime(.2, t0 + dur - .25); out.gain.linearRampToValueAtTime(0, t0 + dur);
+  for (let k = 0; k * half < dur; k++) {
+    const f = k % 2 ? 440 : 587, at = t0 + k * half;
+    o1.frequency.setValueAtTime(o1.frequency.value, at);
+    o1.frequency.exponentialRampToValueAtTime(f, at + .03);
+    o2.frequency.setValueAtTime(o2.frequency.value, at);
+    o2.frequency.exponentialRampToValueAtTime(f * 1.004, at + .03);
+  }
+  o1.connect(lp); o2.connect(mix).connect(lp); lp.connect(out).connect(actx.destination);
+  o1.start(t0); o2.start(t0); o1.stop(t0 + dur); o2.stop(t0 + dur);
+}
+
+// ---- selfie bij aankomst ----
+let snapTimer = null;
+function showSnap(){
+  const test = location.hash === '#test';
+  if (!test && !(window.who && who.name && who.name() && who.state() === 'er')) return;
+  const s = $('snap');
+  s.classList.remove('done'); s.hidden = false;
+  $('snapImg').hidden = true; $('snapTitle').textContent = 'Op locatie!';
+  $('snapNote').textContent = 'Maak een selfie. Die zien je vrienden bij "Wie is er al?" zolang je hier bent.';
+  $('snapBtn').hidden = false; $('snapBtn').disabled = false;
+}
+function hideSnap(){ clearTimeout(snapTimer); snapTimer = null; $('snap').hidden = true; }
+async function toThumb(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const S = 200, c = document.createElement('canvas'); c.width = c.height = S;
+    const w = img.naturalWidth, h = img.naturalHeight, m = Math.min(w, h);
+    c.getContext('2d').drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, S, S);
+    let d = c.toDataURL('image/jpeg', .72);
+    if (d.length > 55000) d = c.toDataURL('image/jpeg', .45);
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+$('snapBtn').addEventListener('click', () => $('snapIn').click());
+$('snapIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  $('snapBtn').disabled = true; $('snapNote').textContent = 'Even verwerken…';
+  try {
+    const d = await toThumb(f);
+    if (window.who && who.foto) who.foto(d);
+    $('snapImg').src = d; $('snapImg').hidden = false;
+    $('snapTitle').textContent = 'Je staat erbij!';
+    $('snapNote').textContent = 'Je vrienden zien nu je foto.';
+    $('snapBtn').hidden = true;
+    $('snap').classList.add('done');
+  } catch (err) {
+    $('snapBtn').disabled = false;
+    $('snapNote').textContent = 'Dat lukte niet. Probeer het nog eens.';
+  }
+});
+
 // ---- feest ----
 let raf = null;
 function party(){
   $('party').hidden = false;
   if (window.partyScene) partyScene.start();
+  siren();
+  clearTimeout(snapTimer); snapTimer = setTimeout(showSnap, 2500);
   if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = $('confetti'), x = c.getContext('2d');
