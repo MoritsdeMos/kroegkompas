@@ -82,7 +82,7 @@
     const names = [...new Set(all.map(i => i.name))].sort((a, b) => a.localeCompare(b));
     const shown = all.filter(i => who_ === 'Iedereen' || i.name === who_);
     const h = el('div', 'dhead'); h.append(el('b', null, 'DOSSIER ' + year));
-    h.append('Zaak: Kroegkompas', el('br'), `Bewijsstukken: ${all.length} · Verdachten: ${names.length}`);
+    h.append(`Bewijsstukken: ${all.length} · Verdachten: ${names.length}`);
     f.append(h);
     if (names.length > 1) {
       const ch = el('div', 'dchips');
