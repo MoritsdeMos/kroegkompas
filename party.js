@@ -466,8 +466,8 @@
   const rig = { cop, torso: cop.querySelector(':scope > g[transform="translate(0 -60)"]'), head,
     armF: [armF.a.g, armF.b.g], armB: [armB.a.g, armB.b.g], legs: [...cop.querySelectorAll(':scope > path')].slice(0, 2), hands: [handB, handF], elbow: elbowShade, cuff: cuffF };
   function skin() {
-    if (!window.kkSkins || !kkSkins.applyParty) return;
-    let l = (location.hash.match(/skin=(\d)/) || [])[1];
+    if (!window.kkSkins || !kkSkins.applyParty) { if (document.readyState !== 'complete') addEventListener('load', skin, { once: true }); return; }
+    let l = ((location.hash + location.search).match(/skin=(\d)/) || [])[1];
     if (l == null) try { l = localStorage.getItem('kkSkin'); } catch (e) {}
     kkSkins.applyParty(rig, svg.querySelector('defs'), +l || 0);
   }
