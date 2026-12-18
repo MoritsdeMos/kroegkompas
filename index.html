@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kroegkompas</title>
-<meta name="description" content="Kompas dat je naar R.S.V. Laurentius of Proeflokaal de Pui in Rotterdam leidt.">
+<meta name="description" content="Kompas dat je naar R.S.V. Laurentius of De Pui in Rotterdam leidt.">
 <meta name="theme-color" content="#14110f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=Bangers&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#14110f;--ink:#f6efe4;--dim:#b8ab98;--gold:#f5b700;--red:#e4572e;--card:#211c18}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -26,20 +26,30 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 [hidden]{display:none!important}
 
 /* home */
-#home{justify-content:space-between;gap:20px}
-#home h1{font-size:clamp(36px,11vw,52px)}
-#home h1 span{color:var(--gold)}
-#home p{color:var(--dim);margin-top:8px;max-width:30em}
-.choices{display:grid;gap:14px;flex:1;align-content:center}
-.choice{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:22px;padding:22px 20px;
- font:inherit;color:#14110f;cursor:pointer;min-height:120px;transition:transform .15s}
+#home{gap:14px;padding-bottom:calc(min(46vw,220px) + env(safe-area-inset-bottom) + 30px)}
+#home h1{margin-top:auto!important}
+.choices{margin-bottom:auto!important}
+#home .t{font:18px "Archivo Black",sans-serif;color:var(--dim);min-height:36px;display:flex;align-items:center}
+#home h1{font:clamp(44px,13vw,64px)/.95 Bangers,sans-serif;letter-spacing:.5px;text-align:center;color:var(--gold);margin:10px 0 8px}
+.choices{display:grid;gap:12px;width:100%;max-width:480px;margin:0 auto}
+.choice{display:block;width:100%;border:0;border-radius:18px;padding:18px;font:clamp(28px,8vw,36px)/1 Bangers,sans-serif;letter-spacing:.5px;color:#14110f;cursor:pointer;transition:transform .15s}
 .choice:active{transform:scale(.97)}
 .choice:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.choice b{display:block;font-family:"Archivo Black",sans-serif;font-size:clamp(22px,6.5vw,30px);line-height:1.05}
-.choice small{display:block;font-size:14px;opacity:.75;margin-top:4px}
-.choice svg{flex:none;width:56px;height:56px}
 .c0{background:var(--gold)}.c1{background:var(--red);color:#fff}
-.foot{color:var(--dim);font-size:13px;text-align:center}
+.music{position:absolute;top:calc(env(safe-area-inset-top) + 20px);right:20px;z-index:2;display:flex;align-items:center;gap:6px;background:#1db954;color:#0b0b0b;border-radius:999px;padding:10px 14px;font:600 14px Archivo,sans-serif;text-decoration:none;min-height:40px}
+.music svg{width:14px;height:14px}
+.street{position:absolute;left:0;right:0;bottom:0;height:calc(min(46vw,220px) + env(safe-area-inset-bottom) + 12px);border-top:3px dashed #3a322b;background:#1d1915;overflow:hidden;pointer-events:none}
+.runner{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 4px);left:0;width:min(88vw,420px);animation:run 6.5s linear -2.5s infinite}
+.runner svg{width:100%;height:auto}
+@media (max-height:700px){#home{padding-bottom:calc(172px + env(safe-area-inset-bottom))}.street{height:calc(158px + env(safe-area-inset-bottom))}.runner{width:280px}}
+@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+.lg{transform-box:fill-box;transform-origin:50% 0;animation:leg .35s ease-in-out infinite alternate}
+.lg.b{animation-direction:alternate-reverse}
+.bob{animation:bob .35s ease-in-out infinite alternate}
+.bob.d{animation-delay:-.17s}
+@keyframes leg{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.lg,.bob,.runner{animation:none}.runner{transform:translateX(4vw)}}
 
 /* compass */
 #nav{align-items:center;justify-content:space-between;text-align:center}
@@ -70,13 +80,79 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- biertje met armen en benen, rent naar rechts en kijkt angstig achterom -->
+    <symbol id="beer" viewBox="-4 0 68 104">
+      <g stroke="#fff8ea" stroke-width="4.5" stroke-linecap="round" fill="none">
+        <path class="lg" d="M23 74 L19 96"/><path class="lg b" d="M37 74 L41 96"/>
+      </g>
+      <ellipse cx="17" cy="97" rx="6" ry="3.5" fill="#e4572e"/><ellipse cx="44" cy="97" rx="6" ry="3.5" fill="#e4572e"/>
+      <path d="M13 44 Q0 38 2 24" stroke="#fff8ea" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <path d="M47 44 Q60 36 58 22" stroke="#fff8ea" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <path d="M12 24 L48 24 L45 76 L15 76 Z" fill="#f5b700" stroke="#2a1a05" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M40 30 L38 70" stroke="#ffd96b" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#fff8ea" stroke="#2a1a05" stroke-width="2.5">
+        <circle cx="15" cy="22" r="8"/><circle cx="26" cy="17" r="9"/><circle cx="38" cy="18" r="8"/><circle cx="47" cy="23" r="7"/>
+      </g>
+      <rect x="10" y="20" width="40" height="7" fill="#fff8ea"/>
+      <circle cx="24" cy="42" r="6" fill="#fff"/><circle cx="36" cy="42" r="6" fill="#fff"/>
+      <circle cx="21.5" cy="42" r="2.6" fill="#2a1a05"/><circle cx="33.5" cy="42" r="2.6" fill="#2a1a05"/>
+      <ellipse cx="29" cy="57" rx="4.5" ry="6" fill="#2a1a05"/>
+      <path d="M52 8 Q55 14 52 17 Q49 14 52 8 Z" fill="#7cc6ff"/>
+    </symbol>
+
+    <!-- agent met snor en handboeien, rent naar rechts -->
+    <symbol id="cop" viewBox="0 0 140 170">
+      <g stroke="#5b82cf" stroke-width="12" stroke-linecap="round" fill="none">
+        <path class="lg" d="M56 112 L46 148"/><path class="lg b" d="M68 112 L78 148"/>
+      </g>
+      <path d="M48 76 L30 98" stroke="#2f5fb3" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="28" cy="101" r="6" fill="#f2c19a" stroke="#14110f" stroke-width="2"/>
+      <rect x="40" y="64" width="42" height="54" rx="12" fill="#2f5fb3" stroke="#14110f" stroke-width="3"/>
+      <rect x="40" y="104" width="42" height="7" fill="#14110f"/>
+      <rect x="58" y="104" width="7" height="7" fill="#f5b700"/>
+      <path d="M70 76 l2.5 5 5.5 .6 -4 3.8 1 5.4 -5-2.6 -5 2.6 1-5.4 -4-3.8 5.5-.6 Z" fill="#f5b700"/>
+      <path d="M74 76 L104 64" stroke="#2f5fb3" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="107" cy="63" r="6" fill="#f2c19a" stroke="#14110f" stroke-width="2"/>
+      <g fill="none" stroke="#c9ced6" stroke-width="3.5">
+        <circle cx="117" cy="54" r="7"/><circle cx="130" cy="62" r="7"/><path d="M123 57 L125 59"/>
+      </g>
+      <circle cx="62" cy="44" r="19" fill="#f2c19a" stroke="#14110f" stroke-width="3"/>
+      <circle cx="81" cy="47" r="5" fill="#f2c19a" stroke="#14110f" stroke-width="2.5"/>
+      <path d="M66 54 Q74 50 84 55 Q76 60 66 56 Z" fill="#5a3418"/>
+      <path d="M70 60 Q75 64 80 60" stroke="#14110f" stroke-width="2.5" fill="#7a1f12"/>
+      <circle cx="71" cy="39" r="2.6" fill="#14110f"/>
+      <path d="M66 32 L76 35" stroke="#14110f" stroke-width="3" stroke-linecap="round"/>
+      <path d="M42 38 Q48 16 72 20 Q84 23 84 34 Z" fill="#1c2b4a" stroke="#14110f" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M72 33 L98 35 Q96 40 72 39 Z" fill="#14110f"/>
+      <circle cx="63" cy="27" r="4" fill="#f5b700"/>
+      <ellipse cx="44" cy="150" rx="11" ry="6" fill="#fff8ea"/><ellipse cx="82" cy="150" rx="11" ry="6" fill="#fff8ea"/>
+    </symbol>
+
+    <!-- de hele achtervolging -->
+    <symbol id="chase" viewBox="0 0 380 190">
+      <g stroke="#5a4f44" stroke-width="4" stroke-linecap="round">
+        <path d="M4 90 H28"/><path d="M0 115 H22"/><path d="M10 140 H34"/>
+      </g>
+      <g class="bob"><use href="#cop" x="14" y="16" width="140" height="170"/></g>
+      <g class="bob d"><use href="#beer" x="172" y="86" width="62" height="96"/></g>
+      <g class="bob"><use href="#beer" x="238" y="64" width="62" height="96"/></g>
+      <g class="bob d"><use href="#beer" x="306" y="90" width="62" height="96"/></g>
+      <g>
+        <path d="M100 4 H200 a10 10 0 0 1 10 10 V36 a10 10 0 0 1-10 10 H128 L112 60 L116 46 H100 a10 10 0 0 1-10-10 V14 a10 10 0 0 1 10-10 Z" fill="#fff8ea" stroke="#14110f" stroke-width="3"/>
+        <text x="150" y="33" text-anchor="middle" font-family="Bangers,Archivo Black,sans-serif" font-size="22" fill="#14110f">HALT! POLITIE!</text>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
 <section id="home" class="view">
-  <div>
-    <h1>Kroeg<span>kompas</span></h1>
-    <p>Kies waar je heen wilt. Het kompas wijst de weg.</p>
-  </div>
+  <div class="t">Kroegkompas</div>
+  <a class="music" href="https://open.spotify.com/track/5ChkMS8OtdzJeqyybCc9R5" target="_blank" rel="noopener"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1 L9 5 L2 9 Z" fill="currentColor"/></svg>Billie Jean</a>
+  <h1>Waar ga je vandaag de bar doormidden drinken?</h1>
   <div class="choices" id="choices"></div>
-  <div class="foot">Werkt het best buiten, met je telefoon plat in je hand.</div>
+  <div class="street" aria-hidden="true"><div class="runner"><svg viewBox="0 0 380 190"><use href="#chase"/></svg></div></div>
 </section>
 
 <section id="nav" class="view" hidden>
@@ -125,14 +201,13 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 // Coördinaten van de officiële BAG-adressen (PDOK Locatieserver).
 const PLACES = [
   {name:'R.S.V. Laurentius', addr:'Infirmeriestraat 6-8', lat:51.921995, lon:4.502571, cls:'c0'},
-  {name:'Proeflokaal de Pui', addr:'Oostzeedijk Beneden 221', lat:51.923015, lon:4.500311, cls:'c1'}
+  {name:'De Pui', addr:'Oostzeedijk Beneden 221', lat:51.923015, lon:4.500311, cls:'c1'}
 ];
 const ARRIVE_M = 20;
 
 const $ = id => document.getElementById(id);
-const icon = '<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><path d="M28 8 L36 30 L28 26 L20 30 Z" fill="currentColor"/></svg>';
 $('choices').innerHTML = PLACES.map((p,i) =>
-  `<button class="choice ${p.cls}" data-i="${i}">${icon}<span><b>${p.name}</b><small>${p.addr}</small></span></button>`).join('');
+  `<button class="choice ${p.cls}" data-i="${i}">${p.name}</button>`).join('');
 
 let target = null, pos = null, heading = null, watchId = null, arrived = false, rot = 0, hasCompass = false;
 
