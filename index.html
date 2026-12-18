@@ -307,6 +307,8 @@ function unlockAudio(){
 }
 window.kkSiren = () => siren();
 window.kkActx = () => { unlockAudio(); return actx; };
+// voor de politieradio (radio.js): waar ben je heen en hoe ver nog
+window.kkNav = () => target && !arrived && !$('nav').hidden && $('party').hidden ? { name: target.name, i: PLACES.indexOf(target), d: pos ? distance(pos, target) : null } : null;
 function siren(){
   if (!actx) unlockAudio();
   if (!actx) return;
@@ -418,8 +420,8 @@ function stopConfetti(){ if (window.partyScene) partyScene.stop(); if (raf) canc
 // testen op de computer: voeg #test toe aan de link om het feest te zien
 if (location.hash === '#test' || location.hash === '#test-pui') { target = PLACES[location.hash === '#test' ? 0 : 1]; party(); }
 // voorbeeld van het kompasscherm zonder GPS: voeg #demo toe aan de link
-if (location.hash === '#demo') {
-  target = PLACES[0]; $('navName').textContent = target.name; $('home').hidden = true; $('nav').hidden = false;
+if (location.hash === '#demo' || location.hash === '#radio') {
+  target = PLACES[location.hash === '#radio' ? 1 : 0]; $('navName').textContent = target.name; $('home').hidden = true; $('nav').hidden = false;
   pos = {lat:51.9246, lon:4.4968, acc:8}; hasCompass = true; heading = 25; render();
 }
 }
@@ -429,6 +431,7 @@ if (location.hash === '#demo') {
 <script src="owl.js"></script>
 <script src="who.js"></script>
 <script src="sound.js"></script>
+<script src="radio.js"></script>
 <script src="rank.js"></script>
 <script src="promo.js"></script>
 <script src="dossier.js"></script>

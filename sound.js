@@ -2,7 +2,7 @@
 // Wordt alleen op je eigen telefoon bewaard (localStorage, al gecomprimeerd door de telefoon)
 // en speelt als jij bij de kroeg aankomt, met daarna (instelbaar) de gewone sirene.
 (() => {
-  const KEY = 'kk_snd', KEY_SIR = 'kk_snd_sirene', MAX = 4;
+  const KEY = 'kk_snd', KEY_SIR = 'kk_snd_sirene', KEY_RADIO = 'kk_radio', MAX = 4;
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const $ = id => document.getElementById(id);
 
@@ -128,7 +128,10 @@
       const a = e.target.closest('[data-a]'); if (!a) { if (e.target === modal && state !== 'opname') close(); return; }
       act(a.dataset.a);
     });
-    modal.addEventListener('change', e => { if (e.target.id === 'sndSir') ls(KEY_SIR, e.target.checked ? '1' : '0'); });
+    modal.addEventListener('change', e => {
+      if (e.target.id === 'sndSir') ls(KEY_SIR, e.target.checked ? '1' : '0');
+      if (e.target.id === 'sndRadio') { ls(KEY_RADIO, e.target.checked ? '1' : '0'); if (!e.target.checked && window.kkRadio) kkRadio.stop(); }
+    });
     document.body.appendChild(modal);
     state = ls(KEY) ? 'klaar' : 'leeg'; msg = ''; pending = null;
     render();
@@ -154,7 +157,8 @@
     else body = `<p class="state">✅ Je eigen geluid staat klaar.</p><div class="row"><button data-a="play">▶️ Luister</button><button data-a="rec">🎙️ Nieuw</button></div>
       <label><input type="checkbox" id="sndSir"${ls(KEY_SIR) !== '0' ? ' checked' : ''}> Daarna ook de sirene</label>
       <div class="row"><button data-a="del">🗑️ Weghalen</button><button class="ok" data-a="close">Klaar</button></div>`;
-    modal.innerHTML = `<div class="box">${intro}${msg ? `<p style="color:#ff8a7a">${msg}</p>` : ''}${body}</div>`;
+    const radio = state === 'opname' ? '' : `<label><input type="checkbox" id="sndRadio"${ls(KEY_RADIO) !== '0' ? ' checked' : ''}> 📻 Politieradio op het kompas</label>`;
+    modal.innerHTML = `<div class="box">${intro}${msg ? `<p style="color:#ff8a7a">${msg}</p>` : ''}${body}${radio}</div>`;
     const f = modal.querySelector('.rec, .ok'); if (f) f.focus({ preventScroll: true });
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal && state !== 'opname') close(); });
