@@ -183,7 +183,7 @@
   function set(place, state) {
     dropFoto();                       // elke aankomst = nieuwe selfie
     mine = { place, state, f: null };
-    ls('kk_mine', JSON.stringify({ ...mine, t: now() }));
+    ls('kk_mine', JSON.stringify({ ...mine, t: now(), since: now() }));
     clearInterval(beat); beat = null;
     if (state === 'onderweg') beat = setInterval(send, HEARTBEAT);
     send();
@@ -258,12 +258,19 @@
   // eigen status van vorige keer terughalen
   try {
     const s = JSON.parse(ls('kk_mine') || 'null');
-    if (s && s.state && MAX_AGE[s.state] && now() - s.t < MAX_AGE[s.state]) mine = { place: s.place, state: s.state, f: s.f || null };
+    if (s && s.state && MAX_AGE[s.state] && now() - (s.since || s.t) < MAX_AGE[s.state]) mine = { place: s.place, state: s.state, f: s.f || null };
   } catch (e) {}
 
+  function hereAt(i) {
+    if (mine.state !== 'er' || mine.place !== i) return false;
+    try { const st = JSON.parse(ls('kk_mine') || 'null'); return !!st && now() - (st.since || st.t) < MAX_AGE.er; } catch (e) { return false; }
+  }
+
   window.who = {
-    going: i => set(i, 'onderweg'),
-    arrived: i => set(i, 'er'),
+    // al op locatie bij deze kroeg? dan blijf je dat, met je selfie (geen nieuwe 'Onderweg')
+    going: i => { if (hereAt(i)) send(); else set(i, 'onderweg'); },
+    arrived: i => { if (hereAt(i)) send(); else set(i, 'er'); },
+    hasFoto: () => mine.state === 'er' && !!mine.f,
     cancel: () => { if (mine.state === 'onderweg') set(null, 'weg'); },
     paint, db: DB, id: me, test: TEST,
     state: () => mine.state,
@@ -271,7 +278,8 @@
       if (mine.state !== 'er') return;
       const f = Math.round(now());
       mine.f = f; fotos[me] = { f, d };
-      ls('kk_mine', JSON.stringify({ ...mine, t: now() }));
+      let since = now(); try { since = JSON.parse(ls('kk_mine')).since || since; } catch (e) {}
+      ls('kk_mine', JSON.stringify({ ...mine, t: now(), since }));
       if (!TEST) fetch(FOTO + '/' + me + '.json', { method: 'PUT', body: JSON.stringify({ d, t: f }) }).catch(() => {});
       send();
     },

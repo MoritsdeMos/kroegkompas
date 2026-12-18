@@ -329,6 +329,7 @@ let snapTimer = null;
 function showSnap(){
   const test = location.hash === '#test';
   if (!test && !(window.who && who.name && who.name() && who.state() === 'er')) return;
+  if (!test && who.hasFoto && who.hasFoto()) return;   // al een selfie bij deze kroeg
   const s = $('snap');
   s.classList.remove('done'); s.hidden = false;
   $('snapImg').hidden = true; $('snapTitle').textContent = 'Op locatie!';
