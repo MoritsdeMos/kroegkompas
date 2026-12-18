@@ -264,7 +264,7 @@
     const y = thisYear();
     try {
       const [a, b] = await Promise.all([y, y - 1].map(yr => fetch(`${BASE}/${yr}.json`).then(r => r.json()).catch(() => null)));
-      calcStreaks(a, b); who.paint();
+      calcStreaks(a, b); who.paint(); skin();
       if (!sec.hidden && lastDraw && lastDraw[0]) draw(...lastDraw);
     } catch (e) {}
   }
@@ -275,6 +275,8 @@
     t.textContent = inf.rank + (inf.next ? ' · nog ' + inf.need + (inf.need === 1 ? ' bezoek' : ' bezoeken') + ' tot ' + inf.next : ' · hoogste rang!');
     elx.append(t); elx.hidden = false;
   }
+  // agent op het beginscherm krijgt het pak van jouw rang (chase.js + skins.js)
+  const skin = () => { const n = who.name(); if (n && window.chaseSkin) chaseSkin(info(n).level); };
   const streak = n => streaks[String(n || '').replace(/ \(jij\)$/, '').trim().toLowerCase()] || 0;
 
   window.rank = {
@@ -286,6 +288,7 @@
       if (!myKeys.has(key)) { myKeys.add(key); counts[keyOf(n)] = (counts[keyOf(n)] || 0) + 1; }
       const after = info(n);
       showRankLine(after);
+      skin();
       if (after.level > before.level && window.kkPromote) setTimeout(() => kkPromote(after.level, after.rank, badge(after.level, 220)), 1200);
       who.paint();
       patch({ name: n, ['v/' + key]: true }).then(() => setTimeout(loadStreaks, 500));
