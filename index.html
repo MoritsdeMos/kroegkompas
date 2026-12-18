@@ -77,13 +77,16 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 .arrest{width:min(94vw,520px,60vh*1.24);height:auto;border-radius:18px;box-shadow:0 10px 40px #0008}
 .again{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);border:0;border-radius:999px;background:#ffffff1f;color:var(--ink);font:600 14px Archivo,sans-serif;padding:10px 16px;min-height:44px;cursor:pointer;z-index:7}
 .again:focus-visible{outline:3px solid var(--gold)}
-.toast{transform-box:view-box;transform-origin:102px 126px;animation:toast 1.6s ease-in-out infinite}
 .perp{animation:shuffle 2.4s ease-in-out infinite}.p2{animation-delay:-.8s}.p3{animation-delay:-1.6s}
-@keyframes toast{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+@keyframes sweepR{0%,100%{opacity:.9;transform:translateX(-40px)}50%{opacity:.1;transform:translateX(60px)}}
+@keyframes sweepB{0%,100%{opacity:.1;transform:translateX(40px)}50%{opacity:.9;transform:translateX(-60px)}}
+.sr{animation:sweepR 1.1s ease-in-out infinite}.sb{animation:sweepB 1.1s ease-in-out infinite}
+#party::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 45% at 15% 30%,#ff1e1e55,transparent 70%),radial-gradient(60% 45% at 85% 30%,#2a6bff55,transparent 70%);animation:page 1.1s ease-in-out infinite alternate}
+@keyframes page{from{filter:hue-rotate(0)}to{filter:hue-rotate(180deg)}}
 @keyframes shuffle{0%,100%{transform:translateX(0)}50%{transform:translateX(1.5px)}}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.spin{transition:none}#party h2,.toast,.perp{animation:none}}
+@media (prefers-reduced-motion:reduce){.spin{transition:none}#party h2,.perp,.sr,.sb,#party::before{animation:none}}
 </style>
 </head>
 <body>
@@ -150,6 +153,9 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
       <linearGradient id="aBeer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7b733"/><stop offset=".6" stop-color="#e08a0b"/><stop offset="1" stop-color="#a85a04"/></linearGradient>
       <linearGradient id="aFoam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#e9dcc2"/></linearGradient>
       <pattern id="aStripe" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#e8f22e"/><rect x="5" width="5" height="5" fill="#1d4fb8"/><rect y="5" width="5" height="5" fill="#1d4fb8"/><rect x="5" y="5" width="5" height="5" fill="#e8f22e"/></pattern>
+      <pattern id="tapeP" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-6.5)"><rect width="12" height="24" fill="#d6281f"/></pattern>
+      <radialGradient id="sRed"><stop offset="0" stop-color="#ff1e1e" stop-opacity=".75"/><stop offset="1" stop-color="#ff1e1e" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sBlue"><stop offset="0" stop-color="#2a6bff" stop-opacity=".8"/><stop offset="1" stop-color="#2a6bff" stop-opacity="0"/></radialGradient>
       <filter id="aSoft"><feGaussianBlur stdDeviation="3"/></filter>
       <!-- biertje van achteren, handen op de rug in de boeien -->
       <g id="perp">
@@ -162,12 +168,20 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
         <rect x="-15.5" y="-86" width="31" height="9" fill="url(#aFoam)"/>
         <path d="M-16 -86 Q-12 -96 -3 -93 Q3 -100 10 -94 Q17 -94 16 -86 Z" fill="url(#aFoam)" stroke="#d9c9a8" stroke-width=".8"/>
         <path d="M-15 -60 Q-12 -48 -3 -45 M15 -60 Q12 -48 3 -45" stroke="#e3d8c2" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <circle cx="-3" cy="-46" r="3.6" fill="none" stroke="#c9ced6" stroke-width="1.8"/>
-        <circle cx="3" cy="-46" r="3.6" fill="none" stroke="#c9ced6" stroke-width="1.8"/>
+        <circle cx="-5" cy="-46" r="5" fill="none" stroke="#e6eaee" stroke-width="2.4"/>
+        <circle cx="5" cy="-46" r="5" fill="none" stroke="#e6eaee" stroke-width="2.4"/>
+        <path d="M-1 -46 h2" stroke="#b9c0c8" stroke-width="2.4" stroke-dasharray="1 .6"/>
+        <circle cx="-7" cy="-49" r="1" fill="#fff"/><circle cx="3" cy="-49" r="1" fill="#fff"/>
       </g>
     </defs>
     <rect width="360" height="236" fill="url(#brick)"/>
     <rect width="360" height="236" fill="url(#aLight)"/>
+    <g class="chart">
+      <rect x="160" y="96" width="186" height="136" fill="#1a1612" opacity=".55"/>
+      <g stroke="#f4efe4" stroke-width="1" opacity=".85"><line x1="160" y1="100" x2="172" y2="100"/><line x1="160" y1="112" x2="346" y2="112"/><line x1="160" y1="124" x2="172" y2="124"/><line x1="160" y1="136" x2="346" y2="136"/><line x1="160" y1="148" x2="172" y2="148"/><line x1="160" y1="160" x2="346" y2="160"/><line x1="160" y1="172" x2="172" y2="172"/><line x1="160" y1="184" x2="346" y2="184"/><line x1="160" y1="196" x2="172" y2="196"/><line x1="160" y1="208" x2="346" y2="208"/><line x1="160" y1="220" x2="172" y2="220"/><line x1="160" y1="232" x2="346" y2="232"/></g>
+      <g fill="#f4efe4" font-family="Archivo,sans-serif" font-size="7" opacity=".9"><text x="174" y="98">110</text><text x="174" y="122">90</text><text x="174" y="146">70</text><text x="174" y="170">50</text><text x="174" y="194">30</text><text x="174" y="218">10</text></g>
+      <text x="253" y="91" text-anchor="middle" font-family="Archivo Black,sans-serif" font-size="11" fill="#f5b700" letter-spacing="1">AANGEHOUDEN</text>
+    </g>
     <rect y="232" width="360" height="8" fill="#4a423b"/>
     <rect y="240" width="360" height="50" fill="#221d1a"/>
     <path d="M0 240 H360" stroke="#000" stroke-opacity=".4" stroke-width="2"/>
@@ -192,7 +206,8 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
         <rect x="2" y="-62" width="8" height="10" rx="1.5" fill="#1b1b1b"/><circle cx="-6" cy="-55" r="2.2" fill="#c9a227"/>
         <path d="M-12 -66 L14 -66 L12 -63 L-10 -63 Z" fill="#0f1526"/>
         <rect x="-3.5" y="-74" width="8" height="9" fill="#d9a07c"/>
-        <g transform="translate(1 -84) rotate(-6)">
+        <g transform="translate(1 -84) rotate(-6)"><g>
+          <animateTransform attributeName="transform" type="rotate" dur="6s" repeatCount="indefinite" keyTimes="0;.45;.55;.8;.9;1" values="0 0 8;0 0 8;-14 0 8;-14 0 8;0 0 8;0 0 8"/>
           <ellipse rx="10" ry="11.5" fill="url(#aSkin)"/>
           <path d="M8 -2 L12 2 L8 4" fill="#e3ae89" stroke="#b07a58" stroke-width=".8"/>
           <path d="M1 5 Q6 12 11 5 Z" fill="#7a1f12" stroke="#5a1e12" stroke-width=".8"/>
@@ -206,20 +221,35 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
           <path d="M3 -7.5 L17 -6 Q16 -3.5 3 -4.5 Z" fill="#0a0a0a"/>
           <rect x="-11" y="-8" width="23" height="2.5" fill="url(#aStripe)"/>
           <circle cx="0" cy="-12" r="2.3" fill="#c9a227"/>
-        </g>
+        </g></g>
       </g>
       <!-- rechterarm heft het biertje -->
-      <g class="toast">
-        <path d="M10 126 L32 112 L38 86" stroke="#3a5290" stroke-width="9.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <g>
+        <path d="M10 126 L32 112 L38 86" stroke="#3a5290" stroke-width="9.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <animate attributeName="d" dur="6s" repeatCount="indefinite" keyTimes="0;.15;.3;.45;.55;.65;.8;.9;1" values="M10 126 L32 112 L38 86;M10 126 L32 112 L36 84;M10 126 L32 112 L38 86;M10 126 L32 112 L38 86;M10 126 L34 146 L34 124;M10 126 L34 146 L34 124;M10 126 L34 146 L34 124;M10 126 L32 112 L38 86;M10 126 L32 112 L38 86"/>
+        </path>
+        <g>
+          <animateTransform attributeName="transform" type="translate" dur="6s" repeatCount="indefinite" keyTimes="0;.15;.3;.45;.55;.65;.8;.9;1" values="0 0;-2 -2;0 0;0 0;-4 38;-4 38;-4 38;0 0;0 0"/>
         <circle cx="38" cy="85" r="4.6" fill="url(#aSkin)"/>
-        <g transform="translate(40 84)">
+        <g transform="translate(40 84)"><g>
+          <animateTransform attributeName="transform" type="rotate" dur="6s" repeatCount="indefinite" keyTimes="0;.15;.3;.45;.55;.65;.8;.9;1" values="0;-6;0;0;-62;-80;-62;0;0"/>
           <path d="M-8 -26 C-9 -16 -7 -8 -6 0 L6 0 C7 -8 9 -16 8 -26 Z" fill="url(#aBeer)"/>
           <path d="M-8 -26 C-9 -16 -7 -8 -6 0 L6 0 C7 -8 9 -16 8 -26" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>
           <path d="M-9 -26 Q-6 -32 0 -30 Q6 -33 9 -26 Z" fill="url(#aFoam)"/>
           <path d="M-5 -22 L-4 -4" stroke="#fff" stroke-opacity=".4" stroke-width="1.6"/>
-        </g>
+        </g></g>
         <circle cx="38" cy="85" r="4.6" fill="url(#aSkin)" opacity=".9"/>
+        </g>
       </g>
+    </g>
+    <g class="tape">
+      <path d="M150 262 L360 238 L360 252 L150 276 Z" fill="#f4f4f0"/>
+      <path d="M150 262 L360 238 L360 252 L150 276 Z" fill="url(#tapeP)"/>
+      <text font-family="Archivo Black,sans-serif" font-size="9" fill="#14110f" stroke="#fff" stroke-width="2.2" paint-order="stroke" transform="translate(186 268) rotate(-6.5)" letter-spacing="1">POLITIE · AFZETTING · POLITIE</text>
+    </g>
+    <g class="sirens" style="mix-blend-mode:screen">
+      <ellipse class="sr" cx="90" cy="120" rx="150" ry="130" fill="url(#sRed)"/>
+      <ellipse class="sb" cx="270" cy="120" rx="150" ry="130" fill="url(#sBlue)"/>
     </g>
   </svg>
   <h2>Je bent er.<br>Prettige wedstrijd!</h2>
