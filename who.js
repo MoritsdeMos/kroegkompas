@@ -294,6 +294,7 @@
     cancel: () => { if (mine.state === 'onderweg') set(null, 'weg'); },
     paint, db: DB, id: me, test: TEST,
     state: () => mine.state,
+    place: () => mine.place,
     foto(d) {
       if (mine.state !== 'er') return;
       const f = Math.round(now());
