@@ -420,7 +420,7 @@ function stopConfetti(){ if (window.partyScene) partyScene.stop(); if (raf) canc
 // testen op de computer: voeg #test toe aan de link om het feest te zien
 if (location.hash === '#test' || location.hash === '#test-pui') { target = PLACES[location.hash === '#test' ? 0 : 1]; party(); }
 // voorbeeld van het kompasscherm zonder GPS: voeg #demo toe aan de link
-if (location.hash === '#demo' || location.hash === '#radio') {
+if (location.hash === '#demo' || location.hash === '#radio' || location.hash === '#gekte') {
   target = PLACES[location.hash === '#radio' ? 1 : 0]; $('navName').textContent = target.name; $('home').hidden = true; $('nav').hidden = false;
   pos = {lat:51.9246, lon:4.4968, acc:8}; hasCompass = true; heading = 25; render();
 }
@@ -437,5 +437,6 @@ if (location.hash === '#demo' || location.hash === '#radio') {
 <script src="dossier.js"></script>
 <script src="duel.js"></script>
 <script src="ochtend.js"></script>
+<script src="gekte.js"></script>
 </body>
 </html>
