@@ -36,6 +36,7 @@
   const KANS_STRUIKEL = 0.15;     // achterste biertje struikelt, wordt bijna gepakt, krabbelt op
   const KANS_HOND = 0.10;         // politiehond rent mee en bijt het onderbroekje van een biertje kapot
   const KANS_GRAVITY = 0.10;      // moonwalk, gravity lean, valt op zijn neus, bloedneus
+  const KANS_FIETS = 0.08;        // op de politiefiets, over het stuur, tanden eruit
   const KANS_HELI = 0.07;         // los daarvan: politiehelikopter met zoeklicht vliegt over
 
   const defs = el('defs', {}, svg);
@@ -186,12 +187,12 @@
   }
   function copMood(c, mood) {
     if (c.mood === mood) return; c.mood = mood;
-    const bang = mood === 'bang', au = mood === 'au', sip = mood === 'sip';
-    c.mouth.setAttribute('d', bang ? 'M3 6 Q6 12 9 6 Q6 4.5 3 6 Z' : au ? 'M2 7.2 L5 6 L9 7.2' : sip ? 'M2.5 8 Q5.5 5.4 9 7.6' : 'M2 6 Q6 7.5 9 6');
-    c.brow.setAttribute('d', bang ? 'M2 -7.5 L8 -8' : mood === 'stoer' ? 'M2 -6.5 L8 -3.8' : au ? 'M2 -4.2 L8 -3.6' : sip ? 'M2 -5 L8 -7.6' : 'M2 -5.5 L8 -4.5');
+    const bang = mood === 'bang', au = mood === 'au', sip = mood === 'sip', tl = mood === 'tandloos', dr = mood === 'dronken';
+    c.mouth.setAttribute('d', dr ? 'M2 6.6 Q6 8.6 9.6 5' : tl ? 'M1.5 5.2 Q6 11.5 10.2 4.8 Q6 6.6 1.5 5.2 Z' : bang ? 'M3 6 Q6 12 9 6 Q6 4.5 3 6 Z' : au ? 'M2 7.2 L5 6 L9 7.2' : sip ? 'M2.5 8 Q5.5 5.4 9 7.6' : 'M2 6 Q6 7.5 9 6');
+    c.brow.setAttribute('d', bang ? 'M2 -7.5 L8 -8' : mood === 'stoer' ? 'M2 -6.5 L8 -3.8' : au ? 'M2 -4.2 L8 -3.6' : sip ? 'M2 -5 L8 -7.6' : dr ? 'M2 -5.4 L8 -5.8' : 'M2 -5.5 L8 -4.5');
     c.eyeW.setAttribute('rx', bang ? 2.6 : 0); c.eyeW.setAttribute('ry', bang ? 2.8 : 0);
     c.pupil.setAttribute('rx', bang ? 1 : au ? 1.9 : 1.4); c.pupil.setAttribute('cx', bang ? 4 : 5);
-    c.pupil.setAttribute('ry', au ? .35 : sip ? .9 : 1.2); c.pupil.setAttribute('cy', sip ? -1.2 : -2);
+    c.pupil.setAttribute('ry', au ? .35 : sip ? .9 : 1.2); c.pupil.setAttribute('cy', sip ? -1.2 : dr ? -1.3 : -2);
   }
 
   // ---------- biertje ----------
@@ -498,6 +499,7 @@
     wraak:      { speed: 110, cops: 5, copStyle: 'armed', copMood: 'stoer', beerStyle: 'heelbang', mirror: false, talk: true },
     struikel:   { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
     hond:       { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
+    fiets:      { speed: 115, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
     gravity:    { speed: 72,  cops: 1, copStyle: 'moon',  copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
   };
   // struikel-scène: het achterste biertje haakt, valt plat, de agent duikt erop af en grijpt mis
@@ -856,6 +858,268 @@
     c.shadow.setAttribute('rx', (16 + (hi - lo) / 2).toFixed(1));
     updateBlood(dt);
   }
+  // ---------- agent op de politiefiets (zeldzaam) ----------
+  // De agent fietst achter de biertjes aan, maar ze zijn hem te snel af. Als ze uit beeld zijn
+  // knalt zijn voorwiel tegen een losse stoeptegel: hij vliegt over het stuur, valt op zijn bek,
+  // zijn tanden vliegen eruit, hij krabbelt op en loopt tandeloos verder. Testen: #scene=fiets
+  const BR = 17;                                   // wielstraal
+  function makeBike() {
+    const g = el('g', { style: 'display:none' });
+    const wheel = cx => `<g transform="translate(${cx} -17)">
+        <circle r="17" fill="none" stroke="#101010" stroke-width="3.4"/>
+        <circle r="15.2" fill="none" stroke="#9aa1ab" stroke-width="1.1"/>
+        <g class="spk" stroke="#c9ced6" stroke-width=".55">${Array.from({ length: 9 }, (_, i) => { const a = i * 40 * R; return `<line x1="0" y1="0" x2="${(15 * cos(a)).toFixed(1)}" y2="${(15 * sin(a)).toFixed(1)}"/>`; }).join('')}
+          <line x1="-15" y1="0" x2="15" y2="0" stroke-width=".55"/></g>
+        <circle r="2.2" fill="#5a616b" stroke="#2a2e34" stroke-width=".6"/></g>`;
+    g.innerHTML = `
+      ${wheel(-30)}${wheel(30)}
+      <path d="M-30 -17 L0 -15 L-14 -52 Z M0 -15 L24 -50 M-14 -48 L23 -46" fill="none" stroke="#1c2f5e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M-14 -48 L23 -46" stroke="#e8f22e" stroke-width="1" stroke-dasharray="3 3"/>
+      <path d="M24 -50 L30 -17" stroke="#1c2f5e" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M-30 -17 L-36 -26 L-20 -29" stroke="#2a2e34" stroke-width="1.4" fill="none"/>
+      <g transform="translate(-37 -40)">
+        <rect x="-8" y="-7" width="17" height="15" rx="2" fill="#f4f4f0" stroke="#9aa1ab" stroke-width=".7"/>
+        <rect x="-8" y="1" width="17" height="4" fill="url(#rStripe)"/>
+        <text x=".5" y="-1.2" text-anchor="middle" font-family="Archivo Black, Arial, sans-serif" font-size="3.6" fill="#1c2f5e">POLITIE</text></g>
+      <path d="M-36 -33 L-22 -31" stroke="#2a2e34" stroke-width="1.6"/>
+      <path d="M24 -50 L25 -58 Q25 -61 21 -61 L19 -61" stroke="#2a2e34" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <rect x="17" y="-62.4" width="5" height="2.8" rx="1.2" fill="#111"/>
+      <circle cx="26" cy="-56" r="1.6" fill="#c9ced6"/>
+      <path d="M27 -52 L31 -51 L31 -48 L27 -49 Z" fill="#2a2e34"/><circle cx="31" cy="-49.5" r="1.3" fill="#fffbe0"/>
+      <path d="M-14 -52 L-14 -55" stroke="#2a2e34" stroke-width="2"/>
+      <path d="M-22 -56.5 Q-15 -59 -7 -56.5 Q-14 -54 -22 -56.5 Z" fill="#111" stroke="#333" stroke-width=".5"/>
+      <g class="crank"><line x1="0" y1="0" x2="9" y2="0" stroke="#5a616b" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="0" y1="0" x2="-9" y2="0" stroke="#3a3f47" stroke-width="1.8" stroke-linecap="round"/></g>
+      <circle cx="0" cy="-15" r="3.6" fill="none" stroke="#5a616b" stroke-width="1.2"/>`;
+    const q = s => g.querySelectorAll(s);
+    return { g, spokes: [...q('.spk')], crank: q('.crank')[0], x: 0, phi: 0, lift: 0, ang: 0 };
+  }
+  const bike = makeBike();
+  const bikeShadow = el('ellipse', { rx: 40, ry: 4, fill: '#000', opacity: .45, style: 'display:none' }, layerShadow);
+  const tegel = el('g', { style: 'display:none' }, layerFx);
+  tegel.innerHTML = `<path d="M-7 0 L-6 -5 L6 -6.5 L8 0 Z" fill="#7d746a" stroke="#3a342e" stroke-width=".8"/><path d="M-5 -4.4 L5 -5.6" stroke="#a59a8c" stroke-width=".8"/>`;
+  const gGap = el('g', { transform: 'translate(1 -84)', style: 'display:none' });
+  gGap.innerHTML = `<rect x="6.4" y="5.5" width="1.7" height="2" rx=".4" fill="#fffdf3"/>`;
+  const TOOTH = 'M-1.6 -2 Q0 -2.8 1.6 -2 L1.3 1.6 Q.8 2.6 .4 1.2 L0 .6 L-.4 1.2 Q-.8 2.6 -1.3 1.6 Z';
+  const fiets = { state: 'uit', u: 0, teeth: [] };
+  // wereldpunt van een fietspunt (lokaal t.o.v. de grond onder de trapas)
+  function bikePt(lx, ly) {
+    const a = bike.phi * R, px = 30, py = -17;       // kantelt om de voornaaf
+    const dx = lx - px, dy = ly - py;
+    return [bike.x + px + dx * cos(a) - dy * sin(a), GROUND - bike.lift + py + dx * sin(a) + dy * cos(a)];
+  }
+  function drawBike() {
+    const a = bike.phi;
+    bike.g.setAttribute('transform', (bike.dir < 0 ? `matrix(-1 0 0 1 ${(2 * bike.x).toFixed(1)} 0) ` : '') + `translate(${bike.x.toFixed(1)} ${(GROUND - bike.lift).toFixed(1)}) rotate(${a.toFixed(1)} 30 -17)`);
+    bike.spokes[0].setAttribute('transform', `rotate(${(bike.ang / R % 360).toFixed(1)})`);
+    bike.spokes[1].setAttribute('transform', `rotate(${((bike.front ?? bike.ang) / R % 360).toFixed(1)})`);
+    bike.crank.setAttribute('transform', `translate(0 -15) rotate(${(bike.ang / R * .55 % 360).toFixed(1)})`);
+    const xs = [bikePt(-47, 0)[0], bikePt(47, 0)[0]];
+    bikeShadow.setAttribute('cx', ((xs[0] + xs[1]) / 2).toFixed(1)); bikeShadow.setAttribute('cy', GROUND + 2);
+    bikeShadow.setAttribute('rx', (Math.abs(xs[1] - xs[0]) / 2).toFixed(1));
+  }
+  // dronken gezicht: rode wangen en neus, hangende oogleden
+  const gDrunk = el('g', { transform: 'translate(1 -84)', style: 'display:none' });
+  gDrunk.innerHTML = `
+    <ellipse cx="2.5" cy="3" rx="4.2" ry="2.6" fill="#e0504a" opacity=".42"/>
+    <ellipse cx="10.4" cy="1.6" rx="2.4" ry="2" fill="#e0504a" opacity=".45"/>
+    <path class="lid" d="M2 -4.4 Q5 -5.6 8.2 -4.2 L8.2 -1.7 Q5 -2.7 2 -1.8 Z" fill="#e6b08c"/>`;
+  function resetFiets() {
+    fiets.teeth.forEach(t => t.e.remove()); fiets.teeth = [];
+    if (fiets.thiefB) { fiets.thiefB.root.setAttribute('transform', ''); fiets.thiefB.hzMul = 1; }
+    Object.assign(fiets, { state: 'uit', u: 0, lie: null, thief: null, thiefB: null, chase: null });
+    show(bike.g, false); show(bikeShadow, false); show(tegel, false); show(gGap, false); show(gDrunk, false);
+    Object.assign(bike, { phi: 0, om: 0, lift: 0, ang: 0, front: null, sc: 1, dir: 1 });
+  }
+  function startFiets(c) {
+    resetFiets();
+    fiets.state = 'fietsen'; fiets.t = 0; fiets.slip = 2.5 + Math.random();
+    c.root.insertBefore(bike.g, c.body); c.body.appendChild(gGap); c.body.appendChild(gDrunk);
+    show(bike.g, true); show(bikeShadow, true); show(tegel, true); show(gDrunk, true);
+    copMood(c, 'dronken');
+    fiets.stone = Math.max(W * .48, 190);
+    tegel.setAttribute('transform', `translate(${fiets.stone} ${GROUND - 1})`);
+    bike.x = c.x; fiets.v = 60;
+  }
+  // diepte: dronken slingeren (iets dichterbij/verder weg) als schaal rond het grondpunt
+  const depth = (x, s) => Math.abs(s - 1) < .002 ? '' : `translate(${x.toFixed(1)} ${GROUND}) scale(${s.toFixed(3)}) translate(${(-x).toFixed(1)} ${-GROUND})`;
+  function lieDown(c, P, out) {      // houding liggend vastleggen voor het opstaan
+    fiets.lie = { hx: P.hx, hy: P.hy, lean: P.lean, rot: 70, feet: out.feet, hands: out.hands };
+    fiets.keys = getupKeys(fiets.lie); fiets.gu = 0; fiets.state = 'opstaan';
+  }
+  function updateTeeth(dt) {
+    for (const t of fiets.teeth) {
+      if (t.rest) continue;
+      t.vy += 545 * dt; t.x += t.vx * dt; t.y += t.vy * dt; t.a += t.spin * dt;
+      if (t.y >= GROUND - 1) {
+        t.y = GROUND - 1;
+        if (Math.abs(t.vy) < 40) { t.rest = 1; t.a = 90 * Math.round(t.a / 90) + 8; }
+        else { t.vy *= -.38; t.vx *= .55; t.spin *= -.5; }
+      }
+      t.e.setAttribute('transform', `translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.a.toFixed(0)}) scale(1.35)`);
+    }
+  }
+  // fiets steigert om de voornaaf en valt weer terug op zijn wielen (zwaartepunt achter de naaf)
+  function bikePhysics(dt) {
+    const a = bike.phi * R, dx = -35, dy = -13;
+    const cx = dx * cos(a) - dy * sin(a);                 // horizontale arm van het zwaartepunt
+    bike.om += 545 / 37.3 * (cx / 37.3) * 1.4 * dt / R * R;
+    bike.phi += bike.om * dt / R;
+    if (bike.phi < 0) { bike.phi = 0; bike.om = Math.abs(bike.om) > .8 ? -bike.om * .28 : 0; if (Math.abs(bike.om) > .3) for (let i = 0; i < 2; i++) puff(bike.x - 30 + i * 60, GROUND - 2); }
+  }
+  // biertje op de gestolen fiets: staat op de trappers (te klein voor het zadel), één hand aan het stuur
+  function poseThief(b, dt) {
+    const ca = bike.ang * .55, pedal = k => { const a = ca + k * Math.PI; return [bike.x + 9 * cos(a), GROUND - 15 + 9 * sin(a)]; };
+    const pB = pedal(1), pF = pedal(0);
+    const hx = bike.x + 1, hy = GROUND - 33 + 1.5 * sin(2 * ca), lean = 8 + 2 * sin(2 * ca);
+    const leg = (L, o, p) => { const h = [hx + o, hy]; const { m, e } = ik(h, [p[0], p[1] - 1.5], b.L1, b.L2, 1); setLine(L.a, h, m); setLine(L.b, m, e); L.foot.setAttribute('transform', `translate(${e[0].toFixed(1)} ${e[1].toFixed(1)})`); };
+    leg(b.LB, -4, pB); leg(b.LF, 4, pF);
+    b.body.setAttribute('transform', `translate(${hx.toFixed(1)} ${(hy + 1).toFixed(1)}) rotate(${lean.toFixed(1)})`);
+    const l = lean * R, sh = (ox, oy) => [hx + ox * cos(l) - oy * sin(l), hy + 1 + ox * sin(l) + oy * cos(l)];
+    b.sh = sh;
+    const sr = sh(14, -34), sl = sh(-14, -34);
+    { const { m, e } = ik(sr, [bike.x + 20, GROUND - 62], 10, 9, -1); setLine(b.armF.a, sr, m); setLine(b.armF.b, m, e); }
+    poseArm(b.armB, sl[0], sl[1], 175 + 25 * sin(fiets.t * 9), 30 + 25 * sin(fiets.t * 9 + 1), 10, 9);   // zwaait triomfantelijk
+    for (const bb of b.bubbles) { bb.y -= bb.v * dt; if (bb.y < -56) { bb.y = 0; bb.x = -10 + Math.random() * 20; } bb.e.setAttribute('cx', bb.x.toFixed(1)); bb.e.setAttribute('cy', bb.y.toFixed(1)); }
+    b.shadow.setAttribute('cx', (hx + 3).toFixed(1));
+  }
+  function updateFiets(dt, c) {
+    const f = fiets, G = GROUND;
+    let P;
+    f.t += dt;
+    if (f.state === 'fietsen') {                          // dronken fietsen
+      const t = f.t;
+      const beerLeft = (W + 30 - Math.min(...beers.map(b => b.x))) / SCENES.fiets.speed, copLeft = f.stone - 47 - bike.x;
+      const want = beerLeft > .05 ? Math.min(85, Math.max(20, copLeft / beerLeft)) : 85;
+      f.v = mix(f.v, want, Math.min(1, dt * 2));
+      const v = f.v * (1 + .3 * sin(t * 1.7) + .12 * sin(t * 4.1));      // trapt ongelijk door
+      bike.x += v * dt; bike.ang += v * dt / BR;
+      bike.sc = 1 + .03 * sin(t * 1.15) + .012 * sin(t * 2.9);           // slingert naar en van je af
+      const ca = bike.ang * .55;
+      const hic = Math.max(0, 1 - Math.abs((t % 2.7) - 1.3) * 9);        // hik: schokje omhoog
+      const sway = 7 * sin(t * .95) + 3 * sin(t * 2.3);
+      const pedal = k => { const a = ca + k * Math.PI; return [bike.x + 9 * cos(a), G - 15 + 9 * sin(a)]; };
+      const pB = pedal(1), pF = pedal(0);
+      const slipW = t > f.slip && t < f.slip + .9 ? sin(Math.PI * (t - f.slip) / .9) : 0;
+      if (t > f.slip + .9) f.slip = t + 2.2 + Math.random() * 1.6;
+      const fF = mixP([pF[0] - 2, pF[1] - 2.5], [bike.x + 6, G - 3], slipW);   // voet glipt van de trapper en sleept even
+      P = { hx: bike.x - 15, hy: G - 59 - .8 * sin(2 * ca) - 3 * hic, lean: 36 + sway,
+        legB: { ik: [pB[0] - 2, pB[1] - 2.5], rot: 8 * sin(ca + Math.PI) }, legF: { ik: fF, rot: mix(8 * sin(ca), -10, slipW) },
+        armB: { ik: [bike.x + 19, G - 62] }, armF: sway > 6 ? { ik: [bike.x + 21 + (sway - 6) * 2, G - 61.5 - (sway - 6) * 3] } : { ik: [bike.x + 21, G - 61.5] } };
+      if (slipW > .5 && Math.random() < dt * 20) puff(bike.x + 8, G - 2);
+      if (bike.x + 30 + BR >= f.stone - 5) {          // voorwiel tegen de losse tegel
+        f.state = 'vliegen'; f.u = 0;
+        Object.assign(f, { hx: P.hx, hy: P.hy, lean: P.lean, vx: v * 1.1 + 55, vy: -95, om: 95, bx0: bike.x });
+        bike.om = 4.2; bike.front = bike.ang;
+        copMood(c, 'bang');
+        for (let i = 0; i < 3; i++) puff(f.stone + i * 6, G - 2);
+      }
+    } else {
+      f.u += dt;
+      if (!f.thief || f.thief.state === 'komt') {
+        bikePhysics(dt);
+        if (f.u < .35) bike.x += mix(f.v, 0, seg(f.u, 0, .35)) * dt * .3;
+        bike.ang += dt * mix(4, 0, seg(f.u, 0, 3));
+      }
+      bike.sc = mix(bike.sc, 1, Math.min(1, dt * 3));
+    }
+    if (f.state === 'vliegen') {                        // over het stuur, voorover
+      f.vy += 545 * dt; f.hx += f.vx * dt; f.hy += f.vy * dt;
+      f.lean = Math.min(88, f.lean + f.om * dt); if (f.lean > 70) f.om = Math.max(30, f.om - 200 * dt);
+      const tuck = seg(f.u, 0, .25);
+      P = { hx: f.hx, hy: f.hy, lean: f.lean,
+        legB: { thigh: -f.lean + 40 * tuck, knee: 55 * tuck, rot: 20 }, legF: { thigh: -f.lean + 25 * tuck, knee: 40 * tuck, rot: 20 },
+        armB: { up: mix(20, 80, tuck) + 15 * sin(f.u * 14), fore: 30 }, armF: { up: mix(25, 95, tuck) + 15 * sin(f.u * 14 + 2), fore: 25 } };
+      const out = gravRender(c, P);
+      if (out.low >= G - .5 && f.vy > 0) {               // met zijn bek op de klinkers
+        f.hy -= out.low - (G - .5);
+        f.state = 'glijden'; f.uImp = f.u; f.vx *= .6;
+        copMood(c, 'au'); show(gDrunk, false);
+        const m = out.W2(9, -79);
+        for (let i = 0; i < 5; i++) {
+          const e = el('path', { d: TOOTH, fill: '#fffdf3', stroke: '#b9b3a4', 'stroke-width': .4 }, layerFx);
+          f.teeth.push({ e, x: m[0], y: m[1] - 2, vx: 30 + Math.random() * 110, vy: -100 - Math.random() * 110, a: Math.random() * 360, spin: (Math.random() < .5 ? -1 : 1) * (500 + Math.random() * 700) });
+        }
+        for (let i = 0; i < 5; i++) drop(m[0], m[1], '#a3101a', 1 + Math.random() * .8, 30 + Math.random() * 70, -60 - Math.random() * 80);
+        for (let i = 0; i < 6; i++) puff(m[0] - 40 + i * 12, G - 2);
+      }
+    }
+    if (f.state === 'glijden') {
+      const ui = f.u - f.uImp;
+      f.vx = Math.max(0, f.vx - 380 * dt); f.hx += f.vx * dt;
+      f.lean = mix(f.lean, 86, Math.min(1, dt * 10));
+      const kick = 46 * sin(Math.PI * seg(ui, .05, .55)), kick2 = 38 * sin(Math.PI * seg(ui, .1, .6));
+      const relax = seg(ui, 0, .3);
+      P = { hx: f.hx, hy: f.hy, lean: f.lean,
+        legB: { thigh: -f.lean + 40 * (1 - relax), knee: mix(55, 0, relax) + kick2, rot: 60 }, legF: { thigh: -f.lean + 25 * (1 - relax), knee: mix(40, 0, relax) + kick, rot: 60 },
+        armB: { up: mix(80, -f.lean - 10, relax), fore: mix(30, 8, relax) }, armF: { up: mix(95, -f.lean - 4, relax), fore: mix(25, 6, relax) } };
+      let out = gravRender(c, P);
+      f.hy -= out.low - (G - .5); P.hy = f.hy;
+      if (Math.random() < dt * 30 && f.vx > 20) puff(out.W2(14, -60)[0], G - 2);
+      if (ui > 1.9) { out = gravRender(c, P); lieDown(c, P, out); }
+    }
+    if (f.state === 'opstaan') {
+      f.gu += dt; const t = f.gu, K = f.keys;
+      let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++;
+      const a = K[i], b = K[i + 1], w = sm(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))));
+      const arc = b.arc ? -9 * sin(Math.PI * w) : 0;
+      const hB = mixP(a.hB, b.hB, w), hF = mixP(a.hF, b.hF, w); hB[1] += arc; hF[1] += arc;
+      P = { hx: mix(a.hx, b.hx, w), hy: mix(a.hy, b.hy, w), lean: mix(a.lean, b.lean, w),
+        legB: { ik: mixP(a.fB, b.fB, w), rot: mix(a.rB, b.rB, w) }, legF: { ik: mixP(a.fF, b.fF, w), rot: mix(a.rF, b.rF, w) },
+        armB: { ik: hB }, armF: { ik: hF } };
+      if (t > 2.4 && t - dt <= 2.4) copMood(c, 'sip');
+      if (t > 2.75 && t - dt <= 2.75) copMood(c, 'au');
+      if (t > 3.75 && t - dt <= 3.75) { copMood(c, 'tandloos'); show(gGap, true); }
+      if (t > 1.3 && t - dt <= 1.3) for (let j = 0; j < 3; j++) puff(f.lie.hx - 30 + j * 20, G - 2);
+      if (f.thief && f.thief.state === 'komt' && f.thief.x < f.lie.hx + 140 && c.mood !== 'bang') copMood(c, 'bang');
+      if (t > 2.2 && !f.thief) { f.thiefB = beers[1]; f.thief = { state: 'komt', x: W + 40, t: 0 }; beerMood(f.thiefB, 'boos'); show(f.thiefB.club, false); }
+      if (f.thief && f.thief.state === 'rijdt' && f.thief.t > .35 && t > 4.2) { f.state = 'achterna'; f.cv = 0; f.cx = f.lastHx; copMood(c, 'stoer'); show(gGap, true); }
+    }
+    // het biertje: rent terug, springt op de fiets en fietst weg
+    const th = f.thief;
+    if (th) {
+      th.t += dt;
+      const b = f.thiefB;
+      if (th.state === 'komt') {
+        const stop = bike.x + 26;
+        th.x = Math.max(stop, th.x - 150 * dt);
+        if (th.x === stop) { th.state = 'stapt'; th.t = 0; for (let i = 0; i < 3; i++) puff(th.x + 6, G - 2); }
+      } else if (th.state === 'stapt' && th.t > .55) { th.state = 'rijdt'; th.t = 0; th.v = 0; }
+      if (th.state === 'stapt' && th.t > .3 && bike.dir > 0) { bike.dir = -1; layerChars.insertBefore(bike.g, b.root); }   // fiets omgedraaid
+      if (th.state === 'rijdt') { th.v = Math.min(110, th.v + 110 * dt); bike.x -= th.v * dt; bike.ang += th.v * dt / BR; }
+    }
+    if (f.state === 'achterna') {                           // tandeloos, woest erachteraan
+      f.cv = Math.min(120, f.cv + 150 * dt);
+      f.cx -= f.cv * dt; c.x = f.cx;
+      c.extraLean = 4;
+      if (c.x < -70 && bike.x < -80) f.state = 'klaar';
+    }
+    if (f.state !== 'achterna' && f.state !== 'klaar') {
+      const out = gravRender(c, P);
+      c.x = P.hx; f.lastHx = P.hx;
+      c.root.setAttribute('transform', depth(bike.x, bike.sc));
+      const xs = [P.hx, out.feet[0][0], out.feet[1][0], out.W2(0, -95)[0]], lo = Math.min(...xs), hi = Math.max(...xs);
+      c.shadow.setAttribute('cx', ((lo + hi) / 2).toFixed(1)); c.shadow.setAttribute('cy', GROUND + 2);
+      c.shadow.setAttribute('rx', (16 + (hi - lo) / 2).toFixed(1));
+    } else {
+      // bike hangt in de cop-root; die wordt door poseCop niet getransformeerd
+      poseCop(c, dt, 'run');
+      c.root.setAttribute('transform', `matrix(-1 0 0 1 ${(2 * c.x).toFixed(1)} 0)`);
+    }
+    drawBike(); updateTeeth(dt);
+    if (bike.sc !== 1) bike.g.setAttribute('transform', depth(bike.x, bike.sc) + ' ' + bike.g.getAttribute('transform'));
+  }
+  // na updateFiets: biertje op zijn plek zetten (layout zet hem anders terug in de groep)
+  function placeThief(b, dt) {
+    const th = fiets.thief;
+    b.x = th.state === 'komt' ? th.x : th.state === 'stapt' ? mix(th.x, bike.x - 1, sm(seg(th.t, .1, .5))) : bike.x + 1;
+    if (th.state === 'komt') { poseBeer(b, dt, 'bang'); b.root.setAttribute('transform', `matrix(-1 0 0 1 ${(2 * b.x).toFixed(1)} 0)`); }
+    else if (th.state === 'stapt') {
+      poseBeer(b, dt * .3, 'bang');
+      const hop = -26 * sin(Math.PI * seg(th.t, .1, .5));
+      b.root.setAttribute('transform', `translate(0 ${hop.toFixed(1)}) matrix(-1 0 0 1 ${(2 * b.x).toFixed(1)} 0)`);
+    } else { poseThief(b, dt); b.root.setAttribute('transform', bike.dir < 0 ? `matrix(-1 0 0 1 ${(2 * bike.x).toFixed(1)} 0)` : ''); }
+  }
   let scene = 'normaal', base = 40, T = 0, talkT = 0;
   const forced = (location.hash.match(/scene=(\w+)/) || [])[1];
   // ---------- politiehelikopter met zoeklicht (los van de scènes, heel af en toe) ----------
@@ -941,7 +1205,7 @@
       beers[2].x = base + 100 + 10 * sin(t * 1.3 + 2);
       cops[0].x = base + 230 + 25 * sin(t * .9);
     } else {
-      const gap = (scene === 'wraak' ? 150 : 125) + 30 * sin(t * .9);
+      const gap = (scene === 'wraak' ? 150 : scene === 'fiets' ? 195 : 125) + 30 * sin(t * .9);
       for (let i = 0; i < 5; i++) cops[i].x = base - i * 52 + 8 * sin(t * 1.5 + i);
       beers[0].x = base + gap + 10 * sin(t * 2.1);
       beers[1].x = base + gap + 55 + 8 * sin(t * 1.7 + 1);
@@ -962,7 +1226,7 @@
     cops.forEach(c => copMood(c, s.copMood));
     beers.forEach(b => { beerMood(b, s.beerStyle); b.outfitOn = !!s.outfit; show(b.outfit, b.outfitOn); show(b.tail, b.outfitOn); });
     talkT = 0;
-    resetTrip(); resetHond(); resetGrav();
+    resetTrip(); resetHond(); resetGrav(); resetFiets();
     if (scene === 'hond') show(beers[0].shorts, true);
   }
   function nextScene() {
@@ -975,7 +1239,8 @@
         : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND ? 'hond'
         : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL ? 'sjaal'
         : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK ? 'moonwalk'
-        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK + KANS_GRAVITY ? 'gravity' : 'normaal';
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK + KANS_GRAVITY ? 'gravity'
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK + KANS_GRAVITY + KANS_FIETS ? 'fiets' : 'normaal';
     }
     applyScene();
     base = 0; layout(T); base = -extent()[1];   // start net links buiten beeld
@@ -997,13 +1262,15 @@
     layout(T);
     if (scene === 'struikel') updateTrip(dt);
     if (scene === 'gravity' && grav.state === 'wacht' && cops[0].x > Math.max(W * .55, 175)) { grav.state = 'bezig'; grav.u = 0; grav.Xt = cops[0].x; }
-    cops.slice(0, s.cops).forEach((c, i) => i === 0 && scene === 'gravity' && grav.state !== 'wacht' ? updateGrav(dt, c) : poseCop(c, dt, s.copStyle));
-    beers.forEach(b => poseBeer(b, dt, s.beerStyle));
+    if (scene === 'fiets' && fiets.state === 'uit') startFiets(cops[0]);
+    cops.slice(0, s.cops).forEach((c, i) => i === 0 && scene === 'gravity' && grav.state !== 'wacht' ? updateGrav(dt, c)
+      : i === 0 && scene === 'fiets' ? updateFiets(dt, c) : poseCop(c, dt, s.copStyle));
+    beers.forEach(b => scene === 'fiets' && fiets.thief && b === fiets.thiefB ? placeThief(b, dt) : poseBeer(b, dt, s.beerStyle));
     if (scene === 'hond') updateHond(dt);
     updateHeli(dt);
     // tekstballon boven de voorste agent
     talkT += dt;
-    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4 && trip.state !== 'bezig' && hond.state !== 'bezig' && grav.state === 'wacht';
+    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4 && trip.state !== 'bezig' && hond.state !== 'bezig' && grav.state === 'wacht' && (scene !== 'fiets' || fiets.state === 'fietsen' && cops[0].x > 30);
     if (ct >= 1 && ct - dt < 1) nextLine();
     bubble.setAttribute('opacity', on ? 1 : 0);
     const bw = +bubbleBox.getAttribute('width') || 150;
@@ -1018,7 +1285,8 @@
       f.e.setAttribute('cx', f.x.toFixed(1)); f.e.setAttribute('cy', f.y.toFixed(1)); f.e.setAttribute('r', f.r.toFixed(1));
       f.e.setAttribute('opacity', ((f.kind === 'puff' ? .4 : .9) * (1 - f.t / f.life)).toFixed(2));
     }
-    if (scene === 'gravity' ? grav.state === 'klaar' && Math.min(...beers.map(b => b.x)) > W + 80 : extent()[0] > W + 20) nextScene();
+    if (scene === 'gravity' ? grav.state === 'klaar' && Math.min(...beers.map(b => b.x)) > W + 80
+      : scene === 'fiets' ? fiets.state === 'klaar' : extent()[0] > W + 20) nextScene();
   }
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1030,7 +1298,7 @@
   function start() { if (running || reduce.matches) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
 
   // Begin met een normale achtervolging, al in beeld.
-  // Testen: zet #scene=moonwalk, #scene=gravity, #scene=sjaal, #scene=omgedraaid, #scene=wraak, #scene=struikel of #scene=hond achter de link.
+  // Testen: zet #scene=moonwalk, #scene=gravity, #scene=fiets, #scene=sjaal, #scene=omgedraaid, #scene=wraak, #scene=struikel of #scene=hond achter de link.
   // De helikopter: #heli.
   if (forced && SCENES[forced]) scene = forced;
   resize();
