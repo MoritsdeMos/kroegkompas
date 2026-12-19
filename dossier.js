@@ -201,10 +201,10 @@
     const count = arr => { const c = {}; arr.forEach(x => c[x] = (c[x] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; };
     const month = days.length ? count(days.map(d => +d.slice(5, 7) - 1)) : null;
     const wday = days.length ? count(days.map(d => { const [a, b, c] = d.split('-').map(Number); return new Date(a, b - 1, c).getDay(); })) : null;
-    const totals = Object.entries(per).map(([k, s]) => [k, s.size + 2 * (gen[k] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const totals = Object.entries(per).map(([k, s]) => [k, s.size + (gen[k] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
     let pos = 0; totals.forEach((x, i) => { if (x[0] === key) pos = totals.findIndex(t => t[1] === x[1]) + 1; });
     const ranks = window.rank ? rank.ranks : [{ n: 'Aspirant', at: 0 }];
-    let level = 0; ranks.forEach((rk, i) => { if (total + rz + 2 * tg >= rk.at) level = i; });
+    let level = 0; ranks.forEach((rk, i) => { if (total + rz + tg >= rk.at) level = i; });
     const mySelfies = (y === year && items ? items : await fetch(`${DB}/dossier/${y}.json`).then(r => r.json()).then(o => Object.entries(o || {}).map(([id, x]) => ({ id, ...x }))).catch(() => []))
       .filter(i => typeof i.name === 'string' && i.name.trim().toLowerCase() === key).sort((a, b) => b.t - a.t);
     let photo = mySelfies[0] ? mySelfies[0].th : null;
