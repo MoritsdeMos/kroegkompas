@@ -35,6 +35,7 @@
   const KANS_OMGEDRAAID = 0.15;   // daarna volgt altijd de wraak van de 5 agenten
   const KANS_STRUIKEL = 0.15;     // achterste biertje struikelt, wordt bijna gepakt, krabbelt op
   const KANS_HOND = 0.10;         // politiehond rent mee en bijt het onderbroekje van een biertje kapot
+  const KANS_GRAVITY = 0.10;      // moonwalk, gravity lean, valt op zijn neus, bloedneus
   const KANS_HELI = 0.07;         // los daarvan: politiehelikopter met zoeklicht vliegt over
 
   const defs = el('defs', {}, svg);
@@ -185,11 +186,12 @@
   }
   function copMood(c, mood) {
     if (c.mood === mood) return; c.mood = mood;
-    const bang = mood === 'bang';
-    c.mouth.setAttribute('d', bang ? 'M3 6 Q6 12 9 6 Q6 4.5 3 6 Z' : 'M2 6 Q6 7.5 9 6');
-    c.brow.setAttribute('d', bang ? 'M2 -7.5 L8 -8' : mood === 'stoer' ? 'M2 -6.5 L8 -3.8' : 'M2 -5.5 L8 -4.5');
+    const bang = mood === 'bang', au = mood === 'au', sip = mood === 'sip';
+    c.mouth.setAttribute('d', bang ? 'M3 6 Q6 12 9 6 Q6 4.5 3 6 Z' : au ? 'M2 7.2 L5 6 L9 7.2' : sip ? 'M2.5 8 Q5.5 5.4 9 7.6' : 'M2 6 Q6 7.5 9 6');
+    c.brow.setAttribute('d', bang ? 'M2 -7.5 L8 -8' : mood === 'stoer' ? 'M2 -6.5 L8 -3.8' : au ? 'M2 -4.2 L8 -3.6' : sip ? 'M2 -5 L8 -7.6' : 'M2 -5.5 L8 -4.5');
     c.eyeW.setAttribute('rx', bang ? 2.6 : 0); c.eyeW.setAttribute('ry', bang ? 2.8 : 0);
-    c.pupil.setAttribute('rx', bang ? 1 : 1.4); c.pupil.setAttribute('cx', bang ? 4 : 5);
+    c.pupil.setAttribute('rx', bang ? 1 : au ? 1.9 : 1.4); c.pupil.setAttribute('cx', bang ? 4 : 5);
+    c.pupil.setAttribute('ry', au ? .35 : sip ? .9 : 1.2); c.pupil.setAttribute('cy', sip ? -1.2 : -2);
   }
 
   // ---------- biertje ----------
@@ -496,6 +498,7 @@
     wraak:      { speed: 110, cops: 5, copStyle: 'armed', copMood: 'stoer', beerStyle: 'heelbang', mirror: false, talk: true },
     struikel:   { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
     hond:       { speed: 100, cops: 1, copStyle: 'run',   copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
+    gravity:    { speed: 72,  cops: 1, copStyle: 'moon',  copMood: '',      beerStyle: 'bang',     mirror: false, talk: true },
   };
   // struikel-scène: het achterste biertje haakt, valt plat, de agent duikt erop af en grijpt mis
   const trip = { state: 'wacht', u: 0 };
@@ -604,7 +607,257 @@
       strip.setAttribute('d', `M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${(mx + 4).toFixed(1)} ${(my - 3).toFixed(1)} ${mx.toFixed(1)} ${(my - 1.5).toFixed(1)} L${mx.toFixed(1)} ${(my + 2).toFixed(1)} Q${(mx + 4).toFixed(1)} ${(my + 5).toFixed(1)} ${z[0].toFixed(1)} ${z[1].toFixed(1)} Z`);
     }
   }
+  // ---------- gravity lean (los van de moonwalk) ----------
+  // De agent moonwalkt binnen, stopt in het midden (de biertjes rennen door), doet de
+  // gravity lean, houdt hem vast, raakt in paniek, valt voorover op zijn neus, krabbelt op
+  // en sjokt verdrietig terug met een dikke rode bloedneus. Testen: #scene=gravity
+  const grav = { state: 'wacht', u: 0, X0: 0, th: 0, om: 0, lie: null, walk: 0, drip: 0, blood: [] };
+  const gNose = el('g', { transform: 'translate(1 -84)', style: 'display:none' });
+  gNose.innerHTML = `
+    <path class="gstreak" d="M9.6 4 Q10.6 7.5 9.2 10.4 Q8.4 12.6 9.6 14.2 Q7 13.6 7.6 10.6 Q8.4 7.4 8 4.6 Z" fill="#9e0f18" opacity="0"/>
+    <g class="gbulb" transform="translate(12 1) scale(0)">
+      <path d="M-5 -6 Q1 -7.5 5.5 -2.5 Q9 2 7.6 5 Q6 7.6 1.6 7 Q-1.6 6.8 -3.6 5.2 Q-5.6 3 -5 -6 Z" fill="url(#rNose)" stroke="#b0645a" stroke-width=".7"/>
+      <path d="M-1 -3.5 Q3 -3 5 0" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".35"/>
+      <path d="M0.4 5.4 Q2.6 6.4 4.6 5.4" stroke="#8a3a32" stroke-width="1" stroke-linecap="round" fill="none"/>
+    </g>`;
+  defs.insertAdjacentHTML('beforeend', `<radialGradient id="rNose" cx=".6" cy=".55" r=".75"><stop offset="0" stop-color="#ec8f7e"/><stop offset=".45" stop-color="#eaa489"/><stop offset="1" stop-color="#cf8a6c"/></radialGradient>`);
+  const gBulb = gNose.querySelector('.gbulb'), gStreak = gNose.querySelector('.gstreak');
+  const pool = el('ellipse', { rx: 0, ry: 0, fill: '#7d0a12', opacity: .85, style: 'display:none' }, layerShadow.parentNode.insertBefore(el('g', {}), layerFx));
+  const splats = pool.parentNode;
+  const BLOOD = '#a3101a';
+  // tijden (seconden sinds hij begint te remmen)
+  const TA = .55, TB = 1.35, TC = 2.45, TD = 3.75, TE = 4.85;
+  // twee-botten-IK: schouder/heup S naar doel T; dir 1 = knie naar voren, -1 = elleboog naar achter
+  function ik(S, T, L1, L2, dir) {
+    const dx = T[0] - S[0], dy = T[1] - S[1];
+    const d = Math.max(Math.abs(L1 - L2) + .01, Math.min(L1 + L2 - .01, Math.hypot(dx, dy)));
+    const at = Math.atan2(dx, dy) / R;
+    const al = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)) / R;
+    const be = Math.acos((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)) / R;
+    const up = at + dir * al, lo = up - dir * (180 - be);
+    const m = pt(S[0], S[1], up, L1);
+    return { m, e: pt(m[0], m[1], lo, L2) };
+  }
+  // tekent de agent in een vrije houding; x-coördinaten lokaal (voor = +x), het spiegelen doet root
+  function gravRender(c, P) {
+    const out = { feet: [], hands: [] };
+    [[c.LB, P.legB, -2], [c.LF, P.legF, 2]].forEach(([L, s, o]) => {
+      const h = [P.hx + o, P.hy];
+      let k, f;
+      if (s.ik) ({ m: k, e: f } = ik(h, s.ik, c.L1, c.L2, 1));
+      else { k = pt(h[0], h[1], s.thigh, c.L1); f = pt(k[0], k[1], s.thigh - s.knee, c.L2); }
+      setLine(L.a, h, k); setLine(L.b, k, f);
+      const fy = s.clamp ? Math.min(f[1], GROUND - 1) : f[1];
+      L.foot.setAttribute('transform', `translate(${f[0].toFixed(1)} ${fy.toFixed(1)}) rotate(${(s.rot || 0).toFixed(1)})`);
+      out.feet.push([f[0], fy]);
+    });
+    const l = P.lean * R, ox = P.hx, oy = P.hy + 2;
+    const W2 = (x, y) => [ox + x * cos(l) - y * sin(l), oy + x * sin(l) + y * cos(l)];
+    c.body.setAttribute('transform', `translate(${ox.toFixed(1)} ${oy.toFixed(1)}) rotate(${P.lean.toFixed(1)})`);
+    [[c.AB, P.armB, -2], [c.AF, P.armF, 2]].forEach(([A, s, o]) => {
+      const S = W2(o, -60);
+      if (s.ik) {
+        const { m, e } = ik(S, s.ik, 21, 19, -1);
+        setLine(A.a, S, m); setLine(A.b, m, e); A.hand.setAttribute('cx', e[0].toFixed(1)); A.hand.setAttribute('cy', e[1].toFixed(1));
+        out.hands.push(e);
+      } else out.hands.push(poseArm(A, S[0], S[1], s.up, s.fore, 21, 19));
+    });
+    out.W2 = W2; out.nose = W2(18, -83); out.eye = W2(7, -86);
+    out.low = Math.max(W2(15, -44)[1], W2(13, -81)[1], W2(17, -91)[1]);   // borst, neus, klep van de pet
+    show(c.cuffs, false); show(c.gun, false); show(c.bazooka, false);
+    return out;
+  }
+  const sX = x => 2 * grav.X0 - x;                // lokaal (gespiegeld) naar scherm
+  function bleed(lx, ly, vx, vy, size) {
+    const e = el('circle', { r: size, fill: BLOOD }, layerFx);
+    grav.blood.push({ e, x: sX(lx), y: ly, vx: -vx, vy, r: size });
+  }
+  function updateBlood(dt) {
+    for (let i = grav.blood.length - 1; i >= 0; i--) {
+      const b = grav.blood[i];
+      if (b.splat != null) {           // vlekje op straat, vervaagt langzaam
+        b.splat += dt; b.e.setAttribute('opacity', Math.max(0, .9 - b.splat / 9).toFixed(2));
+        if (b.splat > 9) { b.e.remove(); grav.blood.splice(i, 1); }
+        continue;
+      }
+      b.vy += 420 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.y >= GROUND + 1) {
+        b.e.remove();
+        b.e = el('ellipse', { cx: b.x.toFixed(1), cy: (GROUND + 1 + Math.random() * 3).toFixed(1), rx: (b.r * 1.5).toFixed(1), ry: (b.r * .45).toFixed(1), fill: '#7d0a12' }, splats);
+        b.splat = 0; continue;
+      }
+      b.e.setAttribute('cx', b.x.toFixed(1)); b.e.setAttribute('cy', b.y.toFixed(1));
+    }
+  }
+  function resetGrav() {
+    grav.blood.forEach(b => b.e.remove()); grav.blood = [];
+    Object.assign(grav, { state: 'wacht', u: 0, th: 0, om: 0, lie: null, walk: 0, drip: 0, uImp: 0, capHand: null, lastP: null });
+    show(gNose, false); show(pool, false); pool.setAttribute('rx', 0);
+    gBulb.setAttribute('transform', 'translate(12 1) scale(0)'); gStreak.setAttribute('opacity', 0);
+  }
+  // keyframes voor het opstaan (tijd na het begin van opstaan)
+  function getupKeys(L) {
+    const x = L.hx, G = GROUND;
+    const hang = (hx, hy, lean, dx) => { const l = lean * R; return [hx + 60 * sin(l) + dx, hy + 2 - 60 * cos(l) + 37]; };
+    return [
+      { t: 0,   hx: x,      hy: L.hy,   lean: L.lean, fB: L.feet[0], fF: L.feet[1], rB: L.rot, rF: L.rot, hB: L.hands[0], hF: L.hands[1] },
+      { t: .45, hx: x,      hy: L.hy,   lean: L.lean, fB: L.feet[0], fF: L.feet[1], rB: L.rot, rF: L.rot, hB: [x + 40, G - 3], hF: [x + 46, G - 3], arc: 1 },
+      { t: 1.25, hx: x - 18, hy: G - 30, lean: 80,    fB: [x - 49, G - 4], fF: [x - 45, G - 4], rB: 62, rF: 58, hB: [x + 40, G - 3], hF: [x + 46, G - 3] },
+      { t: 1.95, hx: x - 8, hy: G - 44, lean: 42,     fB: [x - 22, G - 2], fF: [x + 6, G - 2], rB: 28, rF: 0, hB: [x + 14, G - 50], hF: [x + 22, G - 52] },
+      { t: 2.7, hx: x - 4,  hy: G - 61, lean: 12,     fB: [x - 7, G - 2], fF: [x - 1, G - 2], rB: 0, rF: 0, hB: hang(x - 4, G - 61, 12, -6), hF: hang(x - 4, G - 61, 12, -2) },
+      { t: 3.2, hx: x - 4,  hy: G - 61, lean: 13,     fB: [x - 7, G - 2], fF: [x - 1, G - 2], rB: 0, rF: 0, hB: hang(x - 4, G - 61, 13, -6), hF: [x + 29, G - 136], nose: 1 },
+      { t: 3.75, hx: x - 4, hy: G - 61, lean: 13,     fB: [x - 7, G - 2], fF: [x - 1, G - 2], rB: 0, rF: 0, hB: hang(x - 4, G - 61, 13, -6), hF: [x + 29, G - 136] },
+      { t: 4.3, hx: x - 4,  hy: G - 61, lean: 12,     fB: [x - 7, G - 2], fF: [x - 1, G - 2], rB: 0, rF: 0, hB: hang(x - 4, G - 61, 12, -6), hF: [x + 40, G - 126] },
+      { t: 4.8, hx: x - 4,  hy: G - 61, lean: 12,     fB: [x - 7, G - 2], fF: [x - 1, G - 2], rB: 0, rF: 0, hB: hang(x - 4, G - 61, 12, -6), hF: [x + 40, G - 126] },
+      { t: 5.3, hx: x - 4,  hy: G - 61, lean: 14,     fB: [x - 7, G - 2], fF: [x - 1, G - 2], rB: 0, rF: 0, hB: hang(x - 4, G - 61, 14, -6), hF: hang(x - 4, G - 61, 14, -2) },
+    ];
+  }
+  const mixP = (a, b, w) => [mix(a[0], b[0], w), mix(a[1], b[1], w)];
+  // houding bij de gravity lean / val: tenen blijven op hun plek, lijf is een stijve plank
+  function leanPose(th, roll, toeX) {
+    const r = roll * R, ax = toeX - (15 * cos(r) - 2 * sin(r)), ay = GROUND + 1 - (15 * sin(r) + 2 * cos(r));
+    return { hx: ax + 60 * sin(th * R), hy: ay - 60 * cos(th * R), lean: th, rot: roll };
+  }
+  function updateGrav(dt, c) {
+    const g = grav, G = GROUND;
+    const u0 = g.u; g.u += dt; const u = g.u, hit = t => u0 < t && u >= t;
+    let P, out;
+    if (u < TA) {                                   // moonwalk remt af, voeten komen bij elkaar
+      const w = seg(u, 0, TA);
+      c.x = g.Xt + 72 * (u - u * u / (2 * TA));
+      g.X0 = c.x;
+      c.phase += dt * c.hz * 2 * Math.PI * .6 * (1 - w);
+      const p = c.phase, half = ((p / Math.PI) % 2 + 2) % 2, s = half % 1, first = half < 1;
+      const slide = { thigh: -16 + 32 * (1 - s), knee: 0, ankle: 0 }, toe = { thigh: 12, knee: 40, ankle: 30 }, st = { thigh: 0, knee: 0, ankle: 0 };
+      const gb = mixG(first ? slide : toe, st, w), gf = mixG(first ? toe : slide, st, w);
+      const leg = gg => ({ thigh: gg.thigh, knee: gg.knee, rot: -(gg.thigh - gg.knee) * .6 + gg.ankle, clamp: 1 });
+      const hx = c.x;
+      P = { hx, hy: G - 62 - 1.5 * sin(2 * p) * (1 - w), lean: -3 * (1 - w), legB: leg(gb), legF: leg(gf),
+        armB: { up: mix(-8 + 6 * sin(p), 3, w), fore: mix(18, 4, w) }, armF: { up: 150, fore: 75 } };
+      g.lastP = P;
+      if (hit(.1)) { c.body.appendChild(gNose); show(gNose, true); }
+    } else if (u < TC) {             // stilstaan, pet goed zetten, dan de lean
+      const x0 = g.X0, th = 45 * sm(seg(u, TB, TC));
+      if (!g.capHand) g.capHand = gravRender(c, g.lastP).hands[1];
+      const P0 = leanPose(th, 0, x0 + 14);
+      const fl = { thigh: -th, knee: 0, rot: 0 };
+      P = { ...P0, legB: fl, legF: fl, armB: { up: mix(3, -th + 4, seg(u, TA, TB)), fore: 3 }, armF: { up: 4 - th, fore: 2 } };
+      if (u < TB) {                                 // hand van de pet (tikje tegen de klep) langs de borst naar beneden
+        const sx = P0.hx + 2, sy = P0.hy + 2 - 60, side = [sx + 39 * sin(4 * R), sy + 39 * cos(4 * R)];
+        const cap = g.capHand || side, tip = sin(Math.PI * seg(u, TA, TA + .3));
+        const tgt = mixP([cap[0] + 4 * tip, cap[1] - 1.5 * tip], side, sm(seg(u, TA + .42, TB - .08)));
+        P.armF = { ik: tgt };
+      }
+      if (hit(TA)) copMood(c, 'stoer');
+      if (hit(TA)) for (let i = 0; i < 2; i++) puff(sX(x0 + 6 - i * 10), G - 2);
+    } else if (u < TE) {                            // vasthouden ... en dan paniek
+      const pk = seg(u, TD, TD + .25);
+      g.th = 45 + 2.5 * seg(u, TD - .7, TD) + 9 * Math.pow(seg(u, TD, TE), 2.2);
+      const th = g.th + .8 * sin(u * 46) * pk;
+      const P0 = leanPose(th, 0, g.X0 + 14), fl = { thigh: -th, knee: 0, rot: 0 };
+      const spin = (u - TD) * 360 * 2.1;            // armen maaien rond
+      const side = -th + 4;
+      P = { ...P0, legB: fl, legF: fl,
+        armB: { up: mix(side, side + 30 + spin + 180, pk), fore: mix(3, 30, pk) },
+        armF: { up: mix(side + 1, side + 30 + spin, pk), fore: mix(2, 25, pk) } };
+      if (hit(TD + .05)) copMood(c, 'bang');
+      if (u > TD && Math.random() < dt * 5) { const e = (gravRender(c, P)).eye; drop(sX(e[0] - 6), e[1] - 4, '#7cc6ff', 1.5, 40 * (Math.random() - .5), -50); }
+      g.om = 9 * 2.2 * Math.pow(seg(u, TD, TE), 1.2) / Math.max(.1, TE - TD);
+      g.spin = spin;
+    } else {                                        // vallen: stijve plank kantelt om de tenen
+      if (g.state === 'bezig' && !g.uImp) {
+        g.om += 470 * sin(g.th * R) * dt; g.th += g.om * dt;
+      }
+      const roll = 78 * seg(g.th, 50, 84);
+      let P0 = leanPose(g.th, roll, g.X0 + 14);
+      const fl = { thigh: -g.th, knee: 0, rot: roll };
+      const ui = g.uImp ? u - g.uImp : -1;
+      const kick = ui >= 0 ? 48 * sin(Math.PI * seg(ui, 0, .5)) : 0, kick2 = ui >= 0 ? 40 * sin(Math.PI * seg(ui, .06, .55)) : 0;
+      const twitch = ui > 1.2 && ui < 1.45 ? 22 * sin(Math.PI * seg(ui, 1.2, 1.45)) : 0;
+      const fling = seg(u, TE, TE + .22), side = -g.th - 6;
+      const near = a => a - 360 * Math.round((a - side) / 360);
+      P = { ...P0, legB: { thigh: -g.th, knee: kick2, rot: roll + kick2 * .5 }, legF: { thigh: -g.th, knee: kick + twitch, rot: roll + (kick + twitch) * .5 },
+        armB: { up: mix(near(-g.th + 34 + g.spin + 180), side - 10, fling), fore: mix(30, 8, fling) },
+        armF: { up: mix(near(-g.th + 34 + g.spin), side, fling), fore: mix(25, 6, fling) } };
+      if (!g.uImp) {
+        out = gravRender(c, P);
+        if (out.low >= G - .5) {                     // BAM: met zijn neus op de stoep
+          g.uImp = u; g.thImp = g.th; g.om *= -.22;
+          copMood(c, 'au');
+          const n = out.nose;
+          for (let i = 0; i < 6; i++) puff(sX(n[0] - 30 + i * 12), G - 2);
+          for (let i = 0; i < 9; i++) bleed(n[0] + 2, n[1] - 2, 20 + Math.random() * 90, -60 - Math.random() * 110, .9 + Math.random() * 1.2);
+          for (let i = 0; i < 4; i++) drop(sX(n[0] - 50 + Math.random() * 30), G - 8, '#e8edf3', 1, -40 + Math.random() * 80, -50 - Math.random() * 40);
+          show(pool, true); pool.setAttribute('cx', sX(n[0] + 1).toFixed(1)); pool.setAttribute('cy', G + 1.5);
+        }
+      } else {                                      // stuitert na en blijft liggen
+        if (g.state === 'bezig') {
+          g.om += 470 * sin(g.th * R) * dt; g.th += g.om * dt;
+          if (g.th >= g.thImp) { g.th = g.thImp; g.om = Math.abs(g.om) > 25 ? -g.om * .25 : 0; }
+          if (ui > .7) { g.th = g.thImp; g.om = 0; }
+        }
+        const sc = ui < .12 ? 1.25 * seg(ui, 0, .12) : mix(1.25, 1, seg(ui, .12, .4));
+        gBulb.setAttribute('transform', `translate(12 1) scale(${sc.toFixed(2)})`);
+        gStreak.setAttribute('opacity', seg(ui, .3, 1.2).toFixed(2));
+        pool.setAttribute('rx', (11 * seg(ui, .1, 1.8)).toFixed(1)); pool.setAttribute('ry', (2 * seg(ui, .1, 1.8)).toFixed(1));
+        if (ui > 1.8 && !g.lie) {                   // houding vastleggen en opstaan
+          out = gravRender(c, P);
+          g.lie = { hx: P.hx, hy: P.hy, lean: P.lean, rot: roll, feet: out.feet, hands: out.hands };
+          g.keys = getupKeys(g.lie); g.gu = 0; g.state = 'opstaan';
+        }
+      }
+      if (g.state === 'opstaan') {
+        g.gu += dt; const t = g.gu, K = g.keys;
+        let i = 0; while (i < K.length - 2 && t > K[i + 1].t) i++;
+        const a = K[i], b = K[i + 1], w = sm(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))));
+        const arc = b.arc ? -9 * sin(Math.PI * w) : 0;
+        const hB = mixP(a.hB, b.hB, w), hF = mixP(a.hF, b.hF, w); hB[1] += arc; hF[1] += arc;
+        P = { hx: mix(a.hx, b.hx, w), hy: mix(a.hy, b.hy, w), lean: mix(a.lean, b.lean, w),
+          legB: { ik: mixP(a.fB, b.fB, w), rot: mix(a.rB, b.rB, w) }, legF: { ik: mixP(a.fF, b.fF, w), rot: mix(a.rF, b.rF, w) },
+          armB: { ik: hB }, armF: { ik: hF } };
+        if (t > 2.4 && t - dt <= 2.4) copMood(c, 'sip');
+        if (t > 2.75 && t - dt <= 2.75) copMood(c, 'au');
+        if (t > 3.6 && t - dt <= 3.6) copMood(c, 'sip');
+        if (t > 1.3 && t - dt <= 1.3) for (let j = 0; j < 3; j++) puff(sX(g.lie.hx - 30 + j * 20), G - 2);
+        if (t >= K[K.length - 1].t) { g.state = 'lopen'; g.wx = P.hx; g.wp = 0; g.walkT = 0; }
+      }
+      if (g.state === 'lopen') {                    // verdrietig weg sjokken
+        g.walkT += dt; const ramp = seg(g.walkT, 0, .7), A = 13 * ramp, hz = .75;
+        g.wp += dt * hz * 2 * Math.PI;
+        g.wx += 4 * 60 * sin(A * R) * hz * dt;
+        const leg = q => {
+          const th = A * sin(q), swing = cos(q) > 0;
+          const knee = swing ? 34 * Math.pow(cos(q), 2) * ramp : 3;
+          const rot = swing ? -(th - knee) * .6 - 8 * ramp : Math.max(0, -th - 7) * 1.6;
+          return { thigh: th, knee, rot, clamp: 1 };
+        };
+        const qB = g.wp + Math.PI, qF = g.wp;
+        const stance = cos(qF) > 0 ? A * sin(qB) : A * sin(qF);
+        const hy = G - 2 - 60 * cos(stance * R) - 1;
+        const lean = 14 + 1.5 * sin(2 * g.wp);
+        const l = lean * R, shx = g.wx + 60 * sin(l), shy = hy + 2 - 60 * cos(l);
+        const swing = s => [shx + 37 * sin(s * R), shy + 37 * cos(s * R)];
+        P = { hx: g.wx, hy, lean, legB: leg(qB), legF: leg(qF),
+          armB: { ik: swing(-2 + 8 * ramp * sin(qF)) }, armF: { ik: swing(2 + 8 * ramp * sin(qB)) } };
+        if (Math.random() < dt * .45) { const e = gravRender(c, P).eye; drop(sX(e[0]), e[1] + 2, '#9fd4ff', 1.3, 0, 10); }
+        if (sX(g.wx) < -80) g.state = 'klaar';
+      }
+      // neus blijft druppelen zodra hij overeind komt
+      if (g.lie && (g.state === 'lopen' || g.gu > 1.6)) {
+        g.drip -= dt;
+        if (g.drip <= 0) { g.drip = .28 + Math.random() * .35; const n = (out || gravRender(c, P)).nose; bleed(n[0] - 2, n[1] + 4, -5 + Math.random() * 10, 10, .9 + Math.random() * .6); }
+      }
+    }
+    out = gravRender(c, P);
+    c.root.setAttribute('transform', `matrix(-1 0 0 1 ${(2 * g.X0).toFixed(1)} 0)`);
+    // schaduw: ligt onder het hele lijf
+    const xs = [P.hx, out.feet[0][0], out.feet[1][0], out.W2(0, -95)[0]], lo = Math.min(...xs), hi = Math.max(...xs);
+    c.shadow.setAttribute('cx', sX((lo + hi) / 2).toFixed(1)); c.shadow.setAttribute('cy', GROUND + 2);
+    c.shadow.setAttribute('rx', (16 + (hi - lo) / 2).toFixed(1));
+    updateBlood(dt);
+  }
   let scene = 'normaal', base = 40, T = 0, talkT = 0;
+  const forced = (location.hash.match(/scene=(\w+)/) || [])[1];
   // ---------- politiehelikopter met zoeklicht (los van de scènes, heel af en toe) ----------
   // eigen laag over het hele beginscherm, zodat hij boven de knoppen kan vliegen
   const heliSky = el('svg', { 'aria-hidden': 'true', style: 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible' });
@@ -709,18 +962,20 @@
     cops.forEach(c => copMood(c, s.copMood));
     beers.forEach(b => { beerMood(b, s.beerStyle); b.outfitOn = !!s.outfit; show(b.outfit, b.outfitOn); show(b.tail, b.outfitOn); });
     talkT = 0;
-    resetTrip(); resetHond();
+    resetTrip(); resetHond(); resetGrav();
     if (scene === 'hond') show(beers[0].shorts, true);
   }
   function nextScene() {
-    if (scene === 'omgedraaid') scene = 'wraak';
+    if (forced && /herhaal/.test(location.hash)) scene = forced;   // preview: steeds dezelfde scène
+    else if (scene === 'omgedraaid') scene = 'wraak';
     else {
       const r = Math.random();
       scene = r < KANS_OMGEDRAAID ? 'omgedraaid'
         : r < KANS_OMGEDRAAID + KANS_STRUIKEL ? 'struikel'
         : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND ? 'hond'
         : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL ? 'sjaal'
-        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK ? 'moonwalk' : 'normaal';
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK ? 'moonwalk'
+        : r < KANS_OMGEDRAAID + KANS_STRUIKEL + KANS_HOND + KANS_SJAAL + KANS_MOONWALK + KANS_GRAVITY ? 'gravity' : 'normaal';
     }
     applyScene();
     base = 0; layout(T); base = -extent()[1];   // start net links buiten beeld
@@ -741,13 +996,14 @@
     base += s.speed * dt;
     layout(T);
     if (scene === 'struikel') updateTrip(dt);
-    cops.slice(0, s.cops).forEach(c => poseCop(c, dt, s.copStyle));
+    if (scene === 'gravity' && grav.state === 'wacht' && cops[0].x > Math.max(W * .55, 175)) { grav.state = 'bezig'; grav.u = 0; grav.Xt = cops[0].x; }
+    cops.slice(0, s.cops).forEach((c, i) => i === 0 && scene === 'gravity' && grav.state !== 'wacht' ? updateGrav(dt, c) : poseCop(c, dt, s.copStyle));
     beers.forEach(b => poseBeer(b, dt, s.beerStyle));
     if (scene === 'hond') updateHond(dt);
     updateHeli(dt);
     // tekstballon boven de voorste agent
     talkT += dt;
-    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4 && trip.state !== 'bezig' && hond.state !== 'bezig';
+    const ct = talkT % 8, on = s.talk && ct > 1 && ct < 3.4 && trip.state !== 'bezig' && hond.state !== 'bezig' && grav.state === 'wacht';
     if (ct >= 1 && ct - dt < 1) nextLine();
     bubble.setAttribute('opacity', on ? 1 : 0);
     const bw = +bubbleBox.getAttribute('width') || 150;
@@ -762,7 +1018,7 @@
       f.e.setAttribute('cx', f.x.toFixed(1)); f.e.setAttribute('cy', f.y.toFixed(1)); f.e.setAttribute('r', f.r.toFixed(1));
       f.e.setAttribute('opacity', ((f.kind === 'puff' ? .4 : .9) * (1 - f.t / f.life)).toFixed(2));
     }
-    if (extent()[0] > W + 20) nextScene();
+    if (scene === 'gravity' ? grav.state === 'klaar' && Math.min(...beers.map(b => b.x)) > W + 80 : extent()[0] > W + 20) nextScene();
   }
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -774,9 +1030,8 @@
   function start() { if (running || reduce.matches) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
 
   // Begin met een normale achtervolging, al in beeld.
-  // Testen: zet #scene=moonwalk, #scene=sjaal, #scene=omgedraaid, #scene=wraak, #scene=struikel of #scene=hond achter de link.
+  // Testen: zet #scene=moonwalk, #scene=gravity, #scene=sjaal, #scene=omgedraaid, #scene=wraak, #scene=struikel of #scene=hond achter de link.
   // De helikopter: #heli.
-  const forced = (location.hash.match(/scene=(\w+)/) || [])[1];
   if (forced && SCENES[forced]) scene = forced;
   resize();
   addEventListener('resize', resize);
