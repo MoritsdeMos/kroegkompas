@@ -616,11 +616,11 @@
   gNose.innerHTML = `
     <path class="gstreak" d="M9.6 4 Q10.6 7.5 9.2 10.4 Q8.4 12.6 9.6 14.2 Q7 13.6 7.6 10.6 Q8.4 7.4 8 4.6 Z" fill="#9e0f18" opacity="0"/>
     <g class="gbulb" transform="translate(12 1) scale(0)">
-      <ellipse rx="6" ry="5.2" fill="url(#rNose)" stroke="#7a0a12" stroke-width=".7"/>
-      <ellipse cx="-1.6" cy="-2" rx="2" ry="1.2" fill="#fff" opacity=".55"/>
-      <path d="M-2 3.6 Q0 5.2 2.6 3.8" stroke="#6a0810" stroke-width=".8" fill="none"/>
+      <path d="M-5 -6 Q1 -7.5 5.5 -2.5 Q9 2 7.6 5 Q6 7.6 1.6 7 Q-1.6 6.8 -3.6 5.2 Q-5.6 3 -5 -6 Z" fill="url(#rNose)" stroke="#b0645a" stroke-width=".7"/>
+      <path d="M-1 -3.5 Q3 -3 5 0" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".35"/>
+      <path d="M0.4 5.4 Q2.6 6.4 4.6 5.4" stroke="#8a3a32" stroke-width="1" stroke-linecap="round" fill="none"/>
     </g>`;
-  defs.insertAdjacentHTML('beforeend', `<radialGradient id="rNose" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ff6a5c"/><stop offset=".55" stop-color="#d81e26"/><stop offset="1" stop-color="#8e0b14"/></radialGradient>`);
+  defs.insertAdjacentHTML('beforeend', `<radialGradient id="rNose" cx=".6" cy=".55" r=".75"><stop offset="0" stop-color="#ec8f7e"/><stop offset=".45" stop-color="#eaa489"/><stop offset="1" stop-color="#cf8a6c"/></radialGradient>`);
   const gBulb = gNose.querySelector('.gbulb'), gStreak = gNose.querySelector('.gstreak');
   const pool = el('ellipse', { rx: 0, ry: 0, fill: '#7d0a12', opacity: .85, style: 'display:none' }, layerShadow.parentNode.insertBefore(el('g', {}), layerFx));
   const splats = pool.parentNode;
