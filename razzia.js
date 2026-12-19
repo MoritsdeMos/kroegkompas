@@ -1,6 +1,6 @@
 // Razzia: zijn er 4 of meer mensen tegelijk op locatie bij dezelfde kroeg, dan krijgt iedereen
 // met de app een alarmscherm met sirene. Vanaf 8 man heet het overal een TETTERGENOCIDE.
-// Wie erbij is krijgt een bonuspunt (rank.bonus) en kan één groepsselfie als arrestatiefoto
+// Wie erbij is krijgt een bonuspunt, bij tettergenocide 3 (rank.bonus), en kan één groepsselfie als arrestatiefoto
 // in het dossier zetten. Wie er nog niet is, kan zich meteen melden (kompas openen).
 // Opslag: /razzia/<jaar>/<kroeg>_<datum> = { name, t }  (wie de razzia-foto maakte, schrijf-één-keer)
 // Testen: #razzia (jij bent erbij), #razzia-weg (jij bent er niet), #tettergenocide
@@ -93,7 +93,7 @@
     const btn = (cls, txt, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.addEventListener('click', fn); ex.append(b); return b; };
     if (there) {
       const note = document.createElement('div'); note.className = 'note';
-      note.textContent = `Je bent erbij! +1 bonuspunt voor de ranglijst.`;
+      note.textContent = lvl === 2 ? `Je bent erbij! +3 bonuspunten voor de ranglijst.` : `Je bent erbij! +1 bonuspunt voor de ranglijst.`;
       ex.append(note);
       const ph = document.createElement('div'); ph.style.display = 'contents'; ex.append(ph);
       photoPart(ph, i, lvl, n);

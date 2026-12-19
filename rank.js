@@ -87,9 +87,9 @@
     const out = [];
     for (const k in byName) {
       const m = byName[k], per = [0, 0];
-      let rz = 0, tg = 0;   // r = razzia meegemaakt (bonuspunt), g = het was een tettergenocide (geen punt)
+      let rz = 0, tg = 0;   // r = razzia meegemaakt (1 bonuspunt), g = het was een tettergenocide (nog 2 punten erbij, samen 3)
       for (const key of m.keys) { if (key[0] === 'r') rz++; else if (key[0] === 'g') tg++; else { const i = +key[0]; if (per[i] != null) per[i]++; } }
-      const total = per[0] + per[1] + rz;
+      const total = per[0] + per[1] + rz + 2 * tg;
       if (total) out.push({ id: m.ids.includes(who.id) ? who.id : m.ids[0], name: m.name, per, total, rz, tg });
     }
     out.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
@@ -167,7 +167,7 @@
       const b = el('b', null, champs.map(p => p.name).join(' & ')); pr.append(b, ' (' + keer(champs[0].total) + ')');
       body.append(pr);
     }
-    body.append(el('p', 'rempty', 'Je krijgt 1 punt per kroeg per avond, en 1 bonuspunt als je bij een razzia bent (4 man of meer tegelijk op locatie). Op 1 januari begint de lijst opnieuw, en je rang ook.'));
+    body.append(el('p', 'rempty', 'Je krijgt 1 punt per kroeg per avond, 1 bonuspunt als je bij een razzia bent (4 man of meer tegelijk op locatie) en 3 bonuspunten bij een tettergenocide (8 man of meer). Op 1 januari begint de lijst opnieuw, en je rang ook.'));
     const lad = el('div', 'ladder');
     RANKS.forEach((rk, i) => { const row = el('div', 'lrow'); row.innerHTML = badge(i, 22); row.append(el('span', null, rk.n), el('b', null, rk.at)); lad.append(row); });
     body.append(lad);
@@ -237,15 +237,15 @@
   const weekOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return Math.floor((Date.UTC(y, m - 1, d) / 864e5 + 3) / 7); };  // maandag = nieuwe week
   let streaks = {};
   function calcStreaks(...years) {
-    const weeks = {}, cnt = {}, mine = new Set(), meKey = keyOf(who.name());
+    const weeks = {}, cnt = {}, gen = {}, mine = new Set(), meKey = keyOf(who.name());
     const cur = years[0];
     if (cur && typeof cur === 'object') for (const id in cur) {
       const r = cur[id]; if (!r || typeof r.name !== 'string' || !r.v) continue;
       const k = keyOf(r.name), set = cnt[k] || (cnt[k] = new Set());
-      for (const key in r.v) if (r.v[key] === true) { if (key[0] !== 'g') set.add(key); if (k === meKey) mine.add(key); }
+      for (const key in r.v) if (r.v[key] === true) { if (key[0] !== 'g') set.add(key); else gen[k] = (gen[k] || 0) + 1; if (k === meKey) mine.add(key); }
     }
     loaded = true;
-    counts = {}; for (const k in cnt) counts[k] = cnt[k].size;
+    counts = {}; for (const k in cnt) counts[k] = cnt[k].size + 2 * (gen[k] || 0);   // tettergenocide: 2 extra bovenop de razzia-bonus
     myKeys = mine;
     for (const raw of years) if (raw && typeof raw === 'object') for (const id in raw) {
       const r = raw[id];
@@ -295,14 +295,14 @@
       who.paint();
       patch({ name: n, ['v/' + key]: true }).then(() => setTimeout(loadStreaks, 500));
     },
-    // razzia-bonus: 1 extra punt per razzia per kroeg per avond; bij tettergenocide ook een g-sleutel (geen punt)
+    // razzia-bonus: 1 extra punt per razzia per kroeg per avond; bij tettergenocide ook een g-sleutel (2 punten extra, samen 3)
     bonus(i, lvl) {
       const n = who.name();
       if (!n || who.test || !loaded || !(i === 0 || i === 1)) return false;
       const { day } = nightDate(), rk = 'r' + i + '_' + day, gk = 'g' + i + '_' + day, body = {};
       const before = info(n);
       if (!myKeys.has(rk)) { myKeys.add(rk); counts[keyOf(n)] = (counts[keyOf(n)] || 0) + 1; body['v/' + rk] = true; }
-      if (lvl >= 2 && !myKeys.has(gk)) { myKeys.add(gk); body['v/' + gk] = true; }
+      if (lvl >= 2 && !myKeys.has(gk)) { myKeys.add(gk); counts[keyOf(n)] = (counts[keyOf(n)] || 0) + 2; body['v/' + gk] = true; }
       if (!Object.keys(body).length) return true;
       const after = info(n);
       skin(); who.paint();

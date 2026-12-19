@@ -7,7 +7,7 @@
   const PLACES = ['R.S.V. Laurentius', 'De Pui'];
   const MAX_AGE = { onderweg: 45 * 60, er: 6 * 3600 };   // seconden
   const HEARTBEAT = 10 * 60 * 1000;
-  const TEST = /^#(test|demo|scene|uil|heli|hond|geluid|radio|razzia|tettergenocide|rad|ochtend)/.test(location.hash);
+  const TEST = /^#(test|demo|scene|uil|heli|hond|geluid|radio|razzia|tettergenocide|ochtend)/.test(location.hash);
 
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   let me = ls('kk_id');
