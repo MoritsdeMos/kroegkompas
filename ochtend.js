@@ -2,6 +2,8 @@
 // Leest alleen wat er al is: de selfies in /dossier/<jaar> (naam, kroeg, tijd, kleine foto, razzia).
 // Push-id's beginnen met een tijdstempel, dus met orderBy="$key" halen we alleen die ene nacht op (geen extra regels nodig).
 // Zichtbaar van 06:00 tot 20:00. Test: #ochtend (voorbeeldgegevens).
+// Getuigenverklaringen: iedereen mag één anoniem zinnetje over die nacht toevoegen.
+// Opslag: /getuige/<datum>/<push-id> = { s, t }  (zonder naam of id; één per toestel, onthouden in localStorage)
 (function () {
   const DEMO = /^#ochtend\b/.test(location.hash);
   if (!DEMO && (!window.who || !who.db)) return;
@@ -23,6 +25,13 @@
     const end = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 6), start = new Date(end - 864e5);
     return { start, end, label: `${DAYS[start.getDay()]} ${start.getDate()} ${MONTHS[start.getMonth()]}`, key: start.toISOString().slice(0, 10) };
   }
+
+  // voorbeeldverklaringen (verzonnen, alleen voor #ochtend)
+  const demoGt = [
+    { s: 'Om kwart over één ging er een bitterbal op de grond. Hij is alsnog opgegeten.', t: 1 },
+    { s: 'Iemand zei drie keer "laatste rondje". Het waren er vijf.', t: 2 },
+    { s: 'De uil op het Laurentius-bord keek de hele avond naar mij.', t: 3 },
+  ];
 
   const css = document.createElement('style');
   css.textContent = `
@@ -55,7 +64,21 @@
   .ochPol small{display:block;font-weight:600;opacity:.6;font-size:9px}
   .ochPol.rz{outline:3px solid #b3261e}
   .ochStamp{position:absolute;right:-10px;top:-16px;transform:rotate(10deg);background:#f7f1e1;border:3px solid #b3261e;color:#b3261e;font:20px/1 Bangers,sans-serif;letter-spacing:1px;padding:4px 8px;border-radius:5px;opacity:.85}
-  .ochFoot{margin-top:16px;font:600 11px Archivo,sans-serif;opacity:.6;text-align:center}`;
+  .ochFoot{margin-top:16px;font:600 11px Archivo,sans-serif;opacity:.6;text-align:center}
+  .ochGt{position:relative;margin:10px 0;padding:10px 12px 10px 14px;background:#fffdf4;border-left:4px solid #8f1d14;box-shadow:0 2px 5px #0003;transform:rotate(var(--r));font:15px/1.4 'Courier New',Courier,monospace}
+  .ochGt small{display:block;font:700 10px Archivo,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#8f1d14;margin-bottom:3px}
+  .ochGt.new{animation:ochIn .5s cubic-bezier(.3,1.5,.6,1) both}
+  @keyframes ochIn{from{transform:translateY(-14px) scale(.9);opacity:0}}
+  .ochNone{font-style:italic;opacity:.65;margin:6px 0}
+  .ochForm{margin-top:12px;display:grid;gap:8px}
+  .ochForm label{font:700 12px Archivo,sans-serif}
+  .ochForm textarea{font:16px/1.4 'Courier New',Courier,monospace;padding:10px;border:2px solid #2a1a0c;border-radius:4px;background:#fffdf4;color:#2a1a0c;resize:none;min-height:70px;width:100%}
+  .ochForm textarea:focus{outline:3px solid #f5b700;outline-offset:1px}
+  .ochForm .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 11px Archivo,sans-serif;opacity:.85}
+  .ochForm button{border:0;border-radius:4px;background:#8f1d14;color:#fff;font:700 14px Archivo,sans-serif;padding:11px 16px;min-height:44px;cursor:pointer}
+  .ochForm button:disabled{opacity:.5}
+  .ochDone{margin-top:10px;font:600 13px Archivo,sans-serif;color:#2a5a2a}
+  @media (prefers-reduced-motion:reduce){.ochGt.new{animation:none}}`;
   document.head.appendChild(css);
 
   const btn = el('button', 'ochBtn'); btn.hidden = true;
@@ -68,7 +91,7 @@
   async function load() {
     const n = DEMO ? demoNight() : lastNight();
     if (!n) return null;
-    if (DEMO) return { n, items: demoItems(n) };
+    if (DEMO) return { n, items: demoItems(n), gt: demoGt.slice() };
     const y = new Date(n.start.getTime()).getFullYear();   // nacht hoort bij het jaar waarin hij begon (dossier telt vanaf 6 uur)
     const q = `orderBy=%22$key%22&startAt=%22${pushPrefix(n.start.getTime())}%22&endAt=%22${pushPrefix(n.end.getTime())}%22`;
     try {
@@ -80,7 +103,12 @@
         const t = +x.t || 0; if (t * 1000 < n.start.getTime() || t * 1000 >= n.end.getTime()) continue;
         items.push({ name: x.name.slice(0, 20), place: x.place, t, th: typeof x.th === 'string' && x.th.startsWith('data:image/jpeg;base64,') ? x.th : null, r: x.r === 1 || x.r === 2 ? x.r : 0, n: +x.n || 0 });
       }
-      return { n, items: items.sort((a, b) => a.t - b.t) };
+      let gt = [];
+      try {
+        const g = await fetch(`${DB}/getuige/${n.key}.json`).then(r => r.json());
+        if (g && typeof g === 'object') gt = Object.values(g).filter(x => x && typeof x.s === 'string' && x.s.trim()).map(x => ({ s: x.s.slice(0, 140), t: +x.t || 0 })).sort((a, b) => a.t - b.t);
+      } catch (e) {}
+      return { n, items: items.sort((a, b) => a.t - b.t), gt };
     } catch (e) { return null; }
   }
 
@@ -126,6 +154,7 @@
       <div class="ochSec">Bewijsmateriaal</div><div class="ochPols"></div>
       <div class="ochSec">Bevindingen</div>
       ${f.out.map(([i, t]) => `<p class="ochFeit" data-i="${i}">${t}</p>`).join('')}
+      <div class="ochSec">Getuigenverklaringen</div><div class="ochGts"></div><div class="ochGtForm"></div>
       <div class="ochFoot">Alle selfies staan in het 🗂️ Dossier.</div>`;
     const pols = p.querySelector('.ochPols');
     items.forEach((i, k) => {
@@ -133,7 +162,44 @@
       const img = el('img'); img.alt = ''; if (i.th) img.src = i.th; d.append(img, el('span', null, i.r ? (i.r === 2 ? 'Tettergenocide' : 'Razzia') : i.name), el('small', null, `${BARS[i.place]} · ${hm(i.t)}`));
       pols.append(d);
     });
+    renderGt(p.querySelector('.ochGts'), p.querySelector('.ochGtForm'));
     sec.append(back, p);
+  }
+
+  // ---------- getuigenverklaringen ----------
+  const gtKey = () => 'kk_gt_' + data.n.key;
+  function gtCard(g, k, fresh) {
+    const c = el('div', 'ochGt' + (fresh ? ' new' : ''));
+    c.style.setProperty('--r', (((k * 53) % 5) - 2) * .6 + 'deg');
+    c.append(el('small', null, `Getuige ${k + 1} verklaart:`), el('span', null, '"' + g.s + '"'));
+    return c;
+  }
+  function renderGt(list, form) {
+    list.textContent = '';
+    if (!data.gt.length) list.append(el('p', 'ochNone', 'Nog geen getuigen. Wie zag er iets?'));
+    data.gt.forEach((g, k) => list.append(gtCard(g, k)));
+    form.textContent = '';
+    let done = null; try { done = localStorage.getItem(gtKey()); } catch (e) {}
+    if (done) { form.append(el('p', 'ochDone', '✔️ Jouw verklaring is opgenomen. Niemand weet dat hij van jou is.')); return; }
+    const f = el('form', 'ochForm');
+    const lab = el('label', null, '✍️ Leg anoniem een verklaring af over deze nacht'); lab.htmlFor = 'ochGtIn';
+    const ta = el('textarea'); ta.id = 'ochGtIn'; ta.maxLength = 120; ta.rows = 3; ta.placeholder = 'Wat heb jij gezien?';
+    const row = el('div', 'row'), cnt = el('span', null, '0/120 · zonder naam · één per persoon'), sub = el('button', null, 'Verklaring afleggen');
+    sub.type = 'submit'; sub.disabled = true; row.append(cnt, sub);
+    ta.addEventListener('input', () => { cnt.textContent = `${ta.value.length}/120 · zonder naam · één per persoon`; sub.disabled = !ta.value.trim(); });
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const s = ta.value.trim().slice(0, 120); if (!s) return;
+      const g = { s, t: Math.round(Date.now() / 1000) };
+      if (!DEMO) fetch(`${DB}/getuige/${data.n.key}.json`, { method: 'POST', body: JSON.stringify(g) }).catch(() => {});
+      try { localStorage.setItem(gtKey(), '1'); } catch (e2) {}
+      data.gt.push(g);
+      list.querySelector('.ochNone')?.remove();
+      list.append(gtCard(g, data.gt.length - 1, true));
+      form.textContent = ''; form.append(el('p', 'ochDone', '✔️ Jouw verklaring is opgenomen. Niemand weet dat hij van jou is.'));
+      setBtn();
+    });
+    f.append(lab, ta, row); form.append(f);
   }
 
   function open() {
@@ -144,13 +210,18 @@
   }
   btn.addEventListener('click', open);
 
+  let peopleN = 0;
+  function setBtn() {
+    const g = data && data.gt ? data.gt.length : 0;
+    btn.innerHTML = `📰 Ochtendrapport: <b>${peopleN} man</b>` + (g ? ` · <b>${g}</b> getuige${g > 1 ? 'n' : ''}` : ' gisteravond');
+  }
   async function check() {
     data = await load();
     const people = data ? new Set(data.items.filter(i => !i.r).map(i => i.name.trim().toLowerCase())).size : 0;
     btn.hidden = !people;
     $('home').classList.toggle('hasOch', !!people);
     if (!people) return;
-    btn.innerHTML = `📰 Ochtendrapport: <b>${people} man</b> gisteravond`;
+    peopleN = people; setBtn();
     let seen = null; try { seen = localStorage.getItem('kk_och'); } catch (e) {}
     if (seen === data.n.key) btn.style.animation = 'none';
   }
@@ -178,5 +249,5 @@
       { name: 'Thijs', place: 1, t: h(19.6), th: face('#4a5a6a', '#f6efe4'), r: 0 },
     ];
   }
-  if (DEMO) setTimeout(() => check().then(open), 400);
+  if (DEMO) { try { if (!/getuige/.test(location.hash)) localStorage.removeItem('kk_gt_' + demoNight().key); } catch (e) {} setTimeout(() => check().then(open), 400); }
 })();
