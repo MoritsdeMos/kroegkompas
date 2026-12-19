@@ -9,6 +9,7 @@
     <path d="M1.5 -4.6 L11.5 -4.6 Q12 1.8 7.4 2.6 Q2.6 2.6 1.5 -1.5 Z" fill="url(#${lens})" stroke="${frame}" stroke-width="1.1"/>
     <path d="M3.5 -3.4 L6.5 -3.4 L4 0.5 Z" fill="#fff" opacity=".55"/>`;
 
+  const star = (cx, cy, R, r, n) => { let p = ''; for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n - Math.PI / 2, d = i % 2 ? r : R; p += (i ? 'L' : 'M') + (cx + d * Math.cos(a)).toFixed(2) + ' ' + (cy + d * Math.sin(a)).toFixed(2) + ' '; } return p + 'Z'; };
   const SKINS = [
     { id: 'aspirant', rang: 'Aspirant', pts: 0, naam: 'Het standaardpak',
       uitleg: 'Zoals hij nu rent: blauw uniform, gewone pet, handboeien.' },
@@ -22,20 +23,23 @@
         <path d="M-10 -64.5 L-6 -62.5 L-2 -64.5 M-10 -62 L-6 -60 L-2 -62" stroke="#e8f22e" stroke-width="1.2" fill="none"/>` +
         HEAD(`<path d="M0.5 4.8 Q5 1.2 10.5 3.6 Q14 3.2 14.6 0.6 Q16 4.6 12 6 Q7 4.4 1.5 6.6 Z" fill="#3a2414" stroke="#24160c" stroke-width=".6"/>` + aviator('#c9a227', 'sBriLens')) },
 
-    { id: 'fluit', rang: 'Agent Fluit', pts: 5, naam: 'Verkeersagent met fluitje',
-      uitleg: 'Witte pet, witte handschoenen, witte koppelriem en een fluitje dat muzieknootjes blaast.',
-      hand: '#f5f5f2', capTop: '#f4f4f0',
+    { id: 'fluit', rang: 'Agent Fluit', pts: 5, naam: 'Engelse bobby-helm',
+      uitleg: 'Zo\'n hoge zwarte Londense politiehelm met zilveren ster. Hij wiebelt bij elke stap heen en weer. Zilveren fluitketting op de borst.',
+      defs: `<linearGradient id="bbHelm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#070a12"/><stop offset=".55" stop-color="#1f2740"/><stop offset="1" stop-color="#0b0f1a"/></linearGradient>
+        <linearGradient id="bbSilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b9c0ca"/><stop offset="1" stop-color="#6d7682"/></linearGradient>`,
+      hide: ['cap'],
       over: `
-        <path d="M-12 -63 L12 -4" stroke="#f4f4f0" stroke-width="3.2"/>
-        <rect x="-13" y="-8" width="26" height="6" fill="#f4f4f0"/><rect x="-2" y="-8" width="5" height="6" fill="#c9a227"/>
-        <path d="M10 -78 Q12 -66 4 -58" stroke="#c9a227" stroke-width=".9" fill="none"/>` +
-        HEAD(`
-          <g transform="translate(9 5) rotate(-8)"><rect x="0" y="-2" width="9" height="4.2" rx="1.4" fill="#d7dbe0" stroke="#6b7078" stroke-width=".7"/><circle cx="8" cy="0.1" r="3" fill="#c5cad1" stroke="#6b7078" stroke-width=".7"/><rect x="2" y="-2.6" width="2.2" height="1.4" fill="#6b7078"/></g>
-          <g font-family="serif" font-size="9" fill="#ffe27a" font-weight="bold">
-            <text x="20" y="0" opacity="0">♪<animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;10 -16" dur="1.4s" repeatCount="indefinite"/></text>
-            <text x="18" y="2" opacity="0">♫<animate attributeName="opacity" values="0;1;0" dur="1.4s" begin=".7s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;14 -12" dur="1.4s" begin=".7s" repeatCount="indefinite"/></text>
-          </g>`) },
-
+        <path d="M9 -63 Q6 -53 -3 -50" stroke="#c9ced6" stroke-width="1.1" fill="none" stroke-dasharray="1.3 .7"/>
+        <rect x="-8" y="-52" width="6" height="3" rx="1.2" fill="url(#bbSilver)"/>` +
+        HEAD(`<g><animateTransform attributeName="transform" type="rotate" values="-5 0 -5;6 0 -5;-5 0 -5" dur=".42s" repeatCount="indefinite"/>
+          <path d="M-12 -4 Q-13.5 -14 -8.5 -25 Q-4.5 -36.5 1 -37.5 Q6.5 -36.5 10.5 -25 Q15.5 -14 14 -4 Q1 -1.5 -12 -4 Z" fill="url(#bbHelm)" stroke="#000" stroke-width=".7"/>
+          <path d="M-13.5 -4.2 Q1 -0.5 16 -4.8 Q16.5 -2.6 15 -2 Q1 1.2 -13.5 -2 Z" fill="#05070d"/>
+          <path d="M-9.5 -22 Q1 -26 11.5 -22" stroke="#2c3654" stroke-width="1" fill="none"/>
+          <rect x="-1" y="-41" width="4" height="4.2" rx="1" fill="url(#bbSilver)"/>
+          <path d="${star(2.5, -14, 5.6, 2.6, 8)}" fill="url(#bbSilver)" stroke="#5c6470" stroke-width=".4"/>
+          <circle cx="2.5" cy="-14" r="1.6" fill="#1d3a7a"/>
+          <path d="M-6 -29 Q-3 -34 1 -35" stroke="#fff" stroke-opacity=".28" stroke-width="1.6" fill="none"/></g>
+        <path d="M-8 -3 Q-2 9.5 8.5 8.5" stroke="#111" stroke-width="1.2" fill="none"/>`) },
     { id: 'poes', rang: 'Poes patrouille', pts: 10, naam: 'Kattenoren en staart',
       uitleg: 'Kattenoortjes op de pet, snorharen, een roze pootjes-embleem en een staart die meezwiept.',
       defs: `<linearGradient id="sTail" x1="0" x2="1"><stop offset="0" stop-color="#c66a1e"/><stop offset="1" stop-color="#f0a04b"/></linearGradient>`,
