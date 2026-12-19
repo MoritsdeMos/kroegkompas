@@ -226,7 +226,7 @@ function render(){
   if (!hasCompass) $('status').textContent = 'Geen kompas gevonden: de pijl wijst ten opzichte van het noorden (boven = noord).';
   else if (pos.acc > 40) $('status').textContent = `GPS is nog onnauwkeurig (±${Math.round(pos.acc)} m). Loop even naar buiten.`;
   else $('status').textContent = 'Volg de pijl!';
-  if (!arrived && d <= Math.max(ARRIVE_M, Math.min(pos.acc||0, 35))) { arrived = true; party(); if (window.who) who.arrived(PLACES.indexOf(target)); if (window.rank) rank.point(PLACES.indexOf(target)); }
+  if (!arrived && d <= Math.max(ARRIVE_M, Math.min(pos.acc||0, 35))) { arrived = true; party(); if (window.who) who.arrived(PLACES.indexOf(target)); if (window.rank) rank.point(PLACES.indexOf(target)); if (window.koud) koud.arrived(); }
 }
 
 function onOrient(e){
@@ -432,6 +432,7 @@ if (location.hash === '#demo' || location.hash === '#radio' || location.hash ===
 <script src="who.js"></script>
 <script src="radio.js"></script>
 <script src="razzia.js"></script>
+<script src="koud.js"></script>
 <script src="rank.js"></script>
 <script src="promo.js"></script>
 <script src="dossier.js"></script>
