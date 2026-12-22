@@ -26,7 +26,7 @@
     'Kut.. zwembandjes vergeten',
     'Boze sessie aan de bar',
     'Tettergenocide',
-    'Billie leuter', "NF'je bestellen",
+    'Billie leuter', "NF'je bestellen", 'Zidane WK 2006', 'Broodje kut, met kutsaus',
   ];
 
   // Hoe vaak de bijzondere scènes voorkomen (kans per keer dat ze voorbij rennen)

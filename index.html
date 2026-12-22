@@ -51,6 +51,11 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 .choice:active{transform:scale(.97)}
 .choice:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .c0,.c1{background:var(--gold);color:#14110f}
+.partyspel{position:absolute;top:calc(env(safe-area-inset-top) + 56px);left:14px;z-index:3;display:flex;align-items:center;border-radius:999px;background:#ffffff1f;color:var(--ink);font:600 13px Archivo,sans-serif;padding:8px 12px;min-height:36px;text-decoration:none}
+.partyspel:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#home:has(.partyspel){padding-top:calc(env(safe-area-inset-top) + 84px)}
+#home:has(.partyspel) h1{padding-top:0}
+@media (max-height:720px){#home:has(.partyspel) h1{font-size:44px}#home:has(.partyspel) .choice{padding:14px}}
 .tune{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .tune span{font:15px Bangers,sans-serif;letter-spacing:.5px;color:var(--dim)}
 .music{display:flex;align-items:center;gap:6px;background:#1db954;color:#0b0b0b;border-radius:999px;padding:10px 14px;font:600 14px Archivo,sans-serif;text-decoration:none;min-height:40px}
@@ -105,6 +110,7 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 <section id="home" class="view">
   <h1>Waar ga je vandaag de bar doormidden drinken?</h1>
   <div class="choices" id="choices"></div>
+  <a class="partyspel" href="billie/">🕺 Billie Leuter</a>
   <div class="street" aria-hidden="true"><svg id="stage" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet"></svg></div>
 </section>
 

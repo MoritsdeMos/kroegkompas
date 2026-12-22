@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Billie Leuter</title>
+<meta name="claude:search" content="Billie Leuter, een partyspel voor één telefoon. Spelers tikken om de beurt een dansende 3D-politieagent aan op een theaterpodium. Wie veilig zit ziet hem moonwalkend vertrekken, wie de verkeerde raakt krijgt een solo in de spotlight en verliest. Kroegspel, doorgeefspel.">
+<meta name="theme-color" content="#120a1c"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Bangers&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#120a1c;color:#fff4dc;font:500 17px/1.4 Archivo,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.l{position:fixed;inset:0;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;align-items:center;pointer-events:none;transition:opacity .35s}
+.l>*{pointer-events:auto}.weg{opacity:0!important;visibility:hidden;transition:opacity .35s,visibility 0s .35s}.weg *{pointer-events:none!important}
+h1{font:clamp(76px,29vw,190px)/.82 Bangers,Impact,sans-serif;color:#ffc93c;text-align:center;text-shadow:0 4px 0 #a3271f,0 9px 26px #0009;transform:rotate(-4deg);margin-top:6px;padding:0 .08em}
+#start{background:linear-gradient(#120a1ccc,#120a1c00 34%,#120a1c00 52%,#120a1ce6 82%)}
+#start .onder{margin-top:auto;width:100%;max-width:420px;display:grid;gap:14px;text-align:center}
+
+.keus{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;font-weight:700;text-shadow:0 2px 6px #000}
+.keus button{min-width:54px;height:46px;border-radius:12px;border:2px solid #fff4dc55;background:#1d1029cc;color:#fff4dc;font:24px/1 Bangers,sans-serif;cursor:pointer}
+.keus button[aria-pressed=true]{background:#fff4dc;color:#1d1029;border-color:#fff4dc}
+.groot{height:66px;border:0;border-radius:18px;background:#ffc93c;color:#24100c;font:34px/1 Bangers,sans-serif;letter-spacing:.5px;box-shadow:0 5px 0 #a3271f;cursor:pointer;width:100%}
+.groot:active{transform:translateY(4px);box-shadow:0 1px 0 #a3271f}.groot:disabled{opacity:.75}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#eind{justify-content:center}
+#leut{font:min(47vw,40vh)/.8 Bangers,Impact,sans-serif;color:#ffc93c;text-align:center;-webkit-text-stroke:.018em #3a0806;text-shadow:0 .04em 0 #c22a1e,0 .08em 0 #7d130f,0 .13em .16em #000c;transform:rotate(-7deg);padding:.05em .1em;white-space:nowrap}
+#leut.knal{animation:knal .5s cubic-bezier(.2,1.5,.4,1)}@keyframes knal{0%{transform:rotate(9deg) scale(4.5);opacity:0}55%{transform:rotate(-10deg) scale(.92);opacity:1}}
+@media(orientation:landscape){#leut{font-size:min(23vw,60vh)}#leut br{display:none}h1{font-size:min(17vw,25vh)}}
+#eind .onder{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 20px);left:18px;right:18px;max-width:420px;margin:auto;display:grid;gap:12px;text-align:center;transition:opacity .4s}
+
+#terug{position:fixed;z-index:3;left:14px;top:calc(env(safe-area-inset-top) + 14px);width:46px;height:46px;border-radius:50%;background:#1d1029cc;color:#fff4dc;display:grid;place-items:center}#terug[hidden]{display:none}
+#zwart{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+</style></head><body>
+<canvas id="c" aria-label="Podium met dansende agenten onder een lichtbord met Billie Leuter"></canvas><div id="zwart"></div>
+<a id="terug" href="../" aria-label="Terug naar Kroegkompas" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></a>
+<div id="start" class="l"><h1>Billie<br>Leuter</h1><div class="onder">
+<div class="keus" role="group" aria-label="Aantal agenten"><span>Agenten</span><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button><button data-n="32">32</button></div>
+<button class="groot" id="go" disabled>Even laden…</button></div></div>
+<div id="hud" class="l weg"></div>
+<div id="eind" class="l weg"><div id="leut">Billie<br> Leut!</div><div class="onder"><button class="groot" id="weer">Nog een rondje</button></div></div>
+<script type="module" src="spel.js"></script></body></html>
