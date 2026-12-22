@@ -35,13 +35,14 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .ochBtn{position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:50%;transform:translateX(-50%) rotate(-1.5deg);z-index:3;border:0;border-radius:4px;
-    background:#f3e6c4;color:#2a1a0c;font:700 13px Archivo,sans-serif;padding:8px 14px;min-height:38px;cursor:pointer;white-space:nowrap;box-shadow:0 6px 14px #000a;animation:ochWiggle 4s ease-in-out infinite}
+  .ochBtn{position:absolute;top:calc(env(safe-area-inset-top) + 56px);right:14px;transform:rotate(-1.5deg);z-index:3;border:0;border-radius:4px;
+    background:#f3e6c4;color:#2a1a0c;font:700 13px Archivo,sans-serif;padding:8px 12px;min-height:36px;cursor:pointer;white-space:nowrap;box-shadow:0 6px 14px #000a;animation:ochWiggle 4s ease-in-out infinite}
   .ochBtn b{color:#8f1d14}
   .ochBtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-  @keyframes ochWiggle{0%,86%,100%{transform:translateX(-50%) rotate(-1.5deg)}90%{transform:translateX(-50%) rotate(2deg) scale(1.05)}95%{transform:translateX(-50%) rotate(-3deg) scale(1.05)}}
+  @keyframes ochWiggle{0%,86%,100%{transform:rotate(-1.5deg)}90%{transform:rotate(1.5deg) scale(1.03)}95%{transform:rotate(-2.5deg) scale(1.03)}}
   @media (prefers-reduced-motion:reduce){.ochBtn{animation:none}}
-  #home.hasOch h1{padding-top:56px}
+  /* staat naast het knopje van Billie Leuter; op heel smalle schermen alleen de naam */
+  @media (max-width:350px){.ochBtn span{display:none}.ochBtn{padding:8px 9px}}
   #ochtend{z-index:25;background:#0b1020;overflow-y:auto;align-items:center;padding-top:calc(env(safe-area-inset-top) + 64px)}
   .ochBack{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;border:0;background:var(--card);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:20px;cursor:pointer}
   .ochPaper{position:relative;width:min(440px,100%);background:linear-gradient(#f7f1e1,#eadfc4);color:#2a1a0c;border-radius:4px;padding:22px 20px 26px;box-shadow:0 18px 50px #000c;font:14px/1.4 Archivo,sans-serif}
@@ -212,8 +213,7 @@
 
   let peopleN = 0;
   function setBtn() {
-    const g = data && data.gt ? data.gt.length : 0;
-    btn.innerHTML = `📰 Ochtendrapport: <b>${peopleN} man</b>` + (g ? ` · <b>${g}</b> getuige${g > 1 ? 'n' : ''}` : ' gisteravond');
+    btn.innerHTML = `📰 Ochtendrapport<span>: <b>${peopleN} man</b></span>`;
   }
   async function check() {
     data = await load();
