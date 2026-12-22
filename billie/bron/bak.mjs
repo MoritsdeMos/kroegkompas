@@ -10,7 +10,7 @@ const sph=(x,y,z,cx,cy,cz,r)=>len(x-cx,y-cy,z-cz)-r;
 const cap=(x,y,z,a,b,ra,rb=ra)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],px=x-a[0],py=y-a[1],pz=z-a[2];
   const t=clamp((px*dx+py*dy+pz*dz)/(dx*dx+dy*dy+dz*dz));return len(px-dx*t,py-dy*t,pz-dz*t)-mix(ra,rb,t)};
 const rbox=(x,y,z,a,b,c,r)=>{const X=abs(x)-a+r,Y=abs(y)-b+r,Z=abs(z)-c+r;return len(max(X,0),max(Y,0),max(Z,0))+min(max(X,Y,Z),0)-r};
-const tab=(T,y)=>{if(y<=T[0][0])return T[0].slice(1);for(let i=1;i<T.length;i++)if(y<=T[i][0]){const a=T[i-1],b=T[i],t=ss(0,1,(y-a[0])/(b[0]-a[0]));return a.slice(1).map((v,j)=>mix(v,b[j+1],t))}return T[T.length-1].slice(1)};
+const tab=(T,y)=>{const n=T.length;if(y<=T[0][0])return T[0].slice(1);for(let i=1;i<n;i++)if(y<=T[i][0]){const a=T[i-1],b=T[i],p=T[max(0,i-2)],q=T[min(n-1,i+1)],h=b[0]-a[0],t=(y-a[0])/h,t2=t*t,t3=t2*t;return a.slice(1).map((v,j)=>{const w=b[j+1],m0=i>1?(w-p[j+1])/(b[0]-p[0])*h:0,m1=i<n-1?(q[j+1]-v)/(q[0]-a[0])*h:0;return (2*t3-3*t2+1)*v+(t3-2*t2+t)*m0+(-2*t3+3*t2)*w+(t3-t2)*m1})}return T[n-1].slice(1)}; // vloeiend door de punten
 const hash=(a,b,c)=>{let h=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return h-Math.floor(h)};
 const noise=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z);let s=0;
   for(let i=0;i<8;i++){const a=i&1,b=i>>1&1,c=i>>2&1;s+=hash(X+a,Y+b,Z+c)*(a?u:1-u)*(b?v:1-v)*(c?w:1-w)}return s*2-1};
@@ -18,18 +18,18 @@ const noise=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),f=t=
 // ---------- skelet ----------
 const B=[],bi={};const bone=(n,p,x,y,z)=>{bi[n]=B.length;B.push({n,p:p===null?-1:bi[p],x,y,z})};
 const AD=[.64,-.768,0], arm=[18,143.5,-2], elb=[arm[0]+29*AD[0],arm[1]+29*AD[1],-2.4], wri=[elb[0]+26*AD[0],elb[1]+26*AD[1],-1.6];
-const HC=[0,164.6,0];
+const HC=[0,164.6,0],VN=['idx','mid','rin','pin'],FI=[[3.05,6.9,.86],[.95,7.7,.88],[-1.1,7.2,.85],[-3,5.7,.76]];
 bone('hips',null,0,98,0);bone('spine','hips',0,107,0);bone('chest','spine',0,123,-1);bone('neck','chest',0,148.5,-2.5);bone('head','neck',0,154.8,-1);
 bone('jaw','head',0,163.1,.3);
 for(const [s,S] of [[1,'L'],[-1,'R']]){
   bone('eye'+S,'head',3.15*s,165.1,6.3);bone('lid'+S,'head',3.15*s,165.1,6.3);
   bone('cla'+S,'chest',3*s,143,0);bone('arm'+S,'cla'+S,arm[0]*s,arm[1],arm[2]);bone('fore'+S,'arm'+S,elb[0]*s,elb[1],elb[2]);bone('hand'+S,'fore'+S,wri[0]*s,wri[1],wri[2]);
   const H=(a,b,c)=>[(wri[0]+a*AD[0]+c*.768)*s,wri[1]+a*AD[1]+c*.64,wri[2]+b];
-  bone('idxa'+S,'hand'+S,...H(9.3,3,0));bone('idxb'+S,'idxa'+S,...H(12.9,3.2,-.2));
-  bone('fina'+S,'hand'+S,...H(9.3,-1,0));bone('finb'+S,'fina'+S,...H(13.1,-1,-.2));bone('thu'+S,'hand'+S,...H(2.6,3.4,-.5));
+  FI.forEach(([fb,L],i)=>{const n=VN[i],q=fb*.035;let ou='hand'+S;[[8.7,.1],[8.8+L*.5,.02],[8.8+L*.78,-.25]].forEach(([a,c],j)=>{bone(n+'abc'[j]+S,ou,...H(a,fb+q*(a-8.8),c));ou=n+'abc'[j]+S})});
+  bone('thua'+S,'hand'+S,...H(2.6,3.4,-.5));bone('thub'+S,'thua'+S,...H(6,6,-1));
   bone('thi'+S,'hips',9.5*s,93,0);bone('shin'+S,'thi'+S,10.5*s,50,1);bone('foot'+S,'shin'+S,11*s,9,-1.5);bone('toe'+S,'foot'+S,11.5*s,2.5,11);
 }
-
+bone('boei','hips',-20.7,94.4,5);
 // ---------- hoofd ----------
 function headD(X,Y,Z){ // in cm rond HC
   const x=abs(X),y=Y,z=Z;
@@ -38,8 +38,8 @@ function headD(X,Y,Z){ // in cm rond HC
   d=smin(d,ell(x,y,z,0,-6.8,2.7,4.7,3.9,5.3),2.2);
   d=smin(d,sph(x,y,z,4.7,-5.6,0,1.7),2.6);
   d=smin(d,ell(x,y,z,.7,-10,6.6,1.8,1.5,1.5),1.7);
-  d=smin(d,ell(x,y,z,4.7,-1.5,5,2.1,1.35,2.3),1.7);
-  d=smax(d,-ell(x,y,z,6.7,-5.2,5.4,1.5,2.4,2.4),2);
+  d=smin(d,ell(x,y,z,4.3,-2,5.1,2.2,1.6,2.3),2.2);
+  d=smin(d,ell(x,y,z,3.4,-4.9,3.9,2.7,3.1,3.1),2.6);
   d=smin(d,cap(x,y,z,[1.3,2.5,7.9],[5.1,2.2,5.6],.95),1.3);
   // neus
   let n=cap(x,y,z,[0,1.5,8],[0,-2,10.2],.6,.85);
@@ -111,24 +111,24 @@ function boot(x,y,z){const X=abs(x)-11.2-(z>4?(z-4)*.05:0);
   let d=ell(X,y,z,0,4.6,9.6,4.4,3.5,9);d=smin(d,cap(X,y,z,[0,6.5,-2],[0,16,-1.4],3.9,3.6),4);d=smin(d,ell(X,y,z,0,5.5,-2.6,3.7,4.5,4.3),3);d=smax(d,2-y,.4);
   const so=max(((abs(X)/4.4)**2.5+(abs(z-6)/12.8)**2.5)**.4*4.4-4.4,abs(y-1.25)-1.05);return smin(d,max(so,-max(abs(z-1.8)-2.2,y-1)),.25)}
 // ---------- hand ----------
-const FI=[[3.05,6.9,.86],[.95,7.7,.88],[-1.1,7.2,.85],[-3,5.7,.76]];
 function hand(x,y,z){const X=abs(x)-wri[0],Y=y-wri[1],a=X*AD[0]+Y*AD[1],c=X*.768+Y*.64,b=z-wri[2];
   let d=rbox(a-5.2,b-.1-(a-5)*.03,c,4.9,3.7+(a-5)*.08,1.35,1.25);
   d=smin(d,cap(a,b,c,[-7,0,0],[2,0,0],2.5,2.5),2);d=smin(d,ell(a,b,c,4,3,-.7,3.2,1.7,1.5),1.2);
   for(const [fb,L,r] of FI){const s=fb*.035;const p0=[8.6,fb,.1],p1=[8.8+L*.5,fb+s*L*.5,.02],p2=[8.8+L*.78,fb+s*L*.78,-.25],p3=[8.8+L,fb+s*L,-.6];
-    let f=min(cap(a,b,c,p0,p1,r,r*.92),cap(a,b,c,p1,p2,r*.93,r*.84),cap(a,b,c,p2,p3,r*.84,r*.72));f=smin(f,sph(a,b,c,...p1,r*1.02),.25);d=smin(d,f,.55);d=smin(d,sph(a,b,c,9,fb,.5,.75),.8);
+    let f=min(cap(a,b,c,p0,p1,r,r*.92),cap(a,b,c,p1,p2,r*.93,r*.84),cap(a,b,c,p2,p3,r*.84,r*.72));f=smin(f,sph(a,b,c,...p1,r*1.02),.25);f-=mix(-.07,.045,ss(-.55,.45,c))*(Math.exp(-((a-p1[0])**2)*9)+.8*Math.exp(-((a-p2[0])**2)*11));
+    d=smin(d,f,.42);d=smin(d,ell(a,b,c,8.9,fb,.62,1.05,.72,.62),.7);d-=.035*Math.exp(-((b-fb)**2)*7)*ss(3,8,a)*ss(.1,.8,c);
     }
   let t=min(cap(a,b,c,[2.6,3.2,-.6],[6,6,-1],1.35,1.05),cap(a,b,c,[6,6,-1],[8.9,7.3,-1.3],1.05,.78));d=smin(d,t,1.1);
-  d-=.07*Math.exp(-((b-1.9)**2)*5)*ss(1,8,a)*(c>0?1:0);
+  d-=.07*Math.exp(-((b-1.9)**2)*5)*ss(1,8,a)*ss(-.2,.6,c);
   return d}
 // ---------- haar, snor, wenkbrauw ----------
 function hair(X,Y,Z){const x=abs(X);let d=ell(x,Y,Z,0,3.8,-1.5,7.65,8.4,9.35);
   d=smax(d,-(Y-3+(Z<-1?(-1-Z)*1.15:0)-(Z>3.5?(Z-3.5)*.95:0)),.6);d=smin(d,cap(x,Y,Z,[7.05,3.4,1.6],[6.75,-1.8,1.7],.62,.5),.7);
   const w=noise(X*.8,Y*.3,Z*.5)*2;return d+.09*Math.sin(Math.atan2(X,Z)*30+w*2)+.05*Math.sin(Math.atan2(X,Z)*71+w*4)}
 // politiepet: band, bolle kruin en glimmende klep
-function pet(X,Y,Z){const z=Z+.9,y=Y-z*.10;const b=(len(X/8.35,z/10)-1)*8.35;let d=max(b,abs(y-6.1)-1.9);
+function pet(X,Y,Z){const z=Z+.9,y=Y-z*.10;const b=(len(X/8.35,z/10)-1)*8.35;let d=smax(b,abs(y-6.1)-1.95,.9);
   let k=ell(X,y,z,0,9.2,.2,10.3,3.1,11.8);k=smin(k,ell(X,y,z,0,10.6,4.2,7.5,2.3,6),2);return smin(d,k,1.1)}
-const klep=(X,Y,Z)=>{const y=Y-4.7+max(0,Z-7)*.34+X*X*.018;return max((len(X/7.9,(Z-6.4)/7.6)-1)*7.6,abs(y)-.28,(len(X/7.6,(Z+.9)/9.4)-1)*-7.6,3-Z)-.12};
+const klep=(X,Y,Z)=>{const y=Y-4.7+max(0,Z-7)*.34+X*X*.018;return max((len(X/7.9,(Z-6.4)/7.6)-1)*7.6,abs(y)-.32,(len(X/7.6,(Z+.9)/9.4)-1)*-7.6,3-Z)-.12};
 const petster=(X,Y,Z)=>{const y=Y-9.1,z=Z-11.3+y*.42;const a=Math.atan2(X,y);return max(len(X,y)-1.7-.3*Math.cos(a*8),abs(z)-.6)-.1};
 const stache=(X,Y,Z)=>{const x=abs(X);let d=cap(x,Y,Z,[.4,-4.15,9.45],[2.3,-4.6,8.55],.62,.52);d=smin(d,cap(x,Y,Z,[2.3,-4.6,8.55],[4.1,-4.5,7.2],.52,.14),.2);return d+.025*Math.sin(X*14+Y*6)};
 const brow=(X,Y,Z)=>{const x=abs(X);let d=cap(x,Y,Z,[1.3,2.55,8.75],[3.6,3.35,7.95],.42,.36);d=smin(d,cap(x,Y,Z,[3.6,3.35,7.95],[5.4,2.6,6.3],.36,.12),.3);return d+.025*Math.sin(X*13-Y*9)};
@@ -149,12 +149,13 @@ function wLeg(x,y,z){const S=x>0?'L':'R',o=x>0?'R':'L';let t=ss(99,82,y-z*.15);c
 const LO={hoofd:1.6,handen:2,haar:2.6,jas:2.05,broek:2.05,riem:2,gesp:1.8,tas:2,boei:1.7,laars:2.1,lapjes:1.8,pet:2,klep:1.5,ster:1.7,penning:1.7,porto:1.8,snor:1.6,wenkbrauw:1.6,tandB:1.5,tandO:1.5};
 const one=n=>()=>[[T(n),1]];
 const wS=n=>(x)=>[[T(n+(x>0?'L':'R')),1]];
-function wHead(x,y,z){const Y=y-HC[1],Z=z;const n=ss(-9,-14.5,Y+(Z>3?-(Z-3)*.55:(3-Z)*.45));let j=0;
+function wHead(x,y,z){const Y=y-HC[1],Z=z;const n=ss(-9.5,-14,Y+(Z-1)*.5);let j=0;
   const line=-5.92;const fr=ss(-1,3.5,Z);j=ss(line+.25+.09*x*x+ (abs(x)>2.4?1.2*(abs(x)-2.4):0),line-.35-.0*x-(abs(x)>2.4?1.6*(abs(x)-2.4):0),Y)*fr*(1-n);
   const c=ss(147,140,y);return [[T('jaw'),j],[T('neck'),n*(1-c)],[T('chest'),n*c],[T('head'),1-n-j]]}
 function wHand(x,y,z){const S=x>0?'L':'R',X=abs(x)-wri[0],Y=y-wri[1],a=X*AD[0]+Y*AD[1],b=z-wri[2];
-  const w=ss(-2.5,1.5,a);const th=ss(3.6,5.2,b+(a<3?(a-3)*.6:0)-max(0,a-8.6)*2)*ss(1.5,4,a);const fi=ss(8,10,a)*(1-th);const ix=ss(1.75,2.25,b),k=ss(11.7,13.9,a);
-  return [[T('fore'+S),1-w],[T('thu'+S),w*th],[T('hand'+S),w*(1-th)*(1-fi)],[T('idxa'+S),w*fi*ix*(1-k)],[T('idxb'+S),w*fi*ix*k],[T('fina'+S),w*fi*(1-ix)*(1-k)],[T('finb'+S),w*fi*(1-ix)*k]]}
+  const w=ss(-2.5,1.5,a);const th=ss(3.6,5.2,b+(a<3?(a-3)*.6:0)-max(0,a-8.6)*2)*ss(1.5,4,a);const fi=ss(7.6,9.8,a)*(1-th),td=ss(-1,1,(a-6)*.8+(b-6)*.6);
+  let som=1e-9;const vg=FI.map(([fb,L])=>{const g=Math.exp(-(((b-fb*(1+.035*max(0,a-8.8)))/mix(.62,.40,ss(8.8,10.4,a)))**2));som+=g;const j=ss(-.8,.8,a-8.8-L*.5),l=ss(-.6,.6,a-8.8-L*.78);return [g,j,l]});
+  return [[T('fore'+S),1-w],[T('thua'+S),w*th*(1-td)],[T('thub'+S),w*th*td],[T('hand'+S),w*(1-th)*(1-fi)],...vg.flatMap(([g,j,l],i)=>{const q=w*fi*g/som;return [[T(VN[i]+'a'+S),q*(1-j)],[T(VN[i]+'b'+S),q*j*(1-l)],[T(VN[i]+'c'+S),q*j*l]]})]}
 function wBoot(x,y,z){const S=x>0?'L':'R';const t=ss(8,13.5,z+y*.25),s=ss(10,17,y);return [[T('shin'+S),s],[T('foot'+S),(1-s)*(1-t)],[T('toe'+S),(1-s)*t]]}
 
 // ---------- kleuren (sRGB 0..1); mat = [ruwheid, metaal, pailletten, soort]  soort: 0 stof 1 huid 2 haar 3 oog 4 jas(kleurbaar) 5 tand 6 metaal
@@ -165,8 +166,10 @@ function cHead(x,y,z){const X=abs(x),Y=y-HC[1],my=.09*x*x;
     c=mc(c,hex(0x9c5a4a),.4*Math.exp(-(((X-3.15)/1.7)**2+((Y-.7)/1.2)**2))*(z>5));
     const lip=X<2.75&&z>6?ss(.85,.55,abs(Y+5.95-my)-.28*(1-(X/2.8)**2)):0;c=mc(c,hex(0xb5574f),.8*lip);
     if(len(X-3.15,Y-.5,z-6.3)<1.5&&z>6.4&&Y<1.3&&Y>-.3)c=mc(c,hex(0x5a2f28),.55);
-    if(z<8.2&&z>0&&X<2.5&&abs(Y+5.92-my)<.5)c=hex(0x3a0f10);return c}
-const cHand=(x,y,z)=>{const a=(abs(x)-wri[0])*AD[0]+(y-wri[1])*AD[1];return mc(hex(0xd8a581),hex(0xc77d63),.35*ss(7,17,a))};
+    c=mc(c,hex(0x2a0a0b),ss(8.5,7.7,z)*(z>0?1:0)*ss(2.8,2.3,X)*ss(.75,.4,abs(Y+5.92-my)));return c}
+const cHand=(x,y,z)=>{const a=(abs(x)-wri[0])*AD[0]+(y-wri[1])*AD[1];const X=(abs(x)-wri[0])*.768+(y-wri[1])*.64,b=z-wri[2];let k=mc(hex(0xd8a581),hex(0xc77d63),.35*ss(7,17,a));
+  for(const [fb,L,r] of FI){const q=fb*(1+.035*(L*.93)),na=a-8.8-L*.93,nb=b-q;if(X>-.5+r*.45&&len(na/.76,nb/.56)<1)k=mc(hex(0xf0c9b4),hex(0xfbeee2),ss(.45,.62,na));
+    const kn=max(Math.exp(-((a-8.8-L*.5)**2)*5),Math.exp(-((a-8.8)**2)*2.5))*Math.exp(-(nb**2)*2);k=mc(k,hex(0xb9674f),.32*kn*(X>0?1:0))}return k};
 const flat=h=>()=>hex(h);
 const NAVY=0x2b4687,DONKER=0x233666,ZWART=0x121318,GOUD=0xe0a83a,hd=f=>(x,y,z)=>f(x,y-HC[1],z);
 // soort 4 = uniformstof: de shader tekent daar de blokband en de rugtekst op
@@ -180,7 +183,7 @@ const parts=[
  ['riem',riem,[-21,95.5,-17],[21,102.5,16],.8,.55,one('hips'),flat(ZWART),[.36,.05,0,6]],
  ['gesp',gesp,[-3.2,96,vlakR-1.4],[3.2,102,vlakR+1.6],.4,.28,one('hips'),flat(0xc9ced6),[.2,.95,0,6]],
  ['tas',tasjes,[-21.5,85,-5.5],[21.5,103,17],.75,.5,one('hips'),flat(ZWART),[.42,.05,0,6]],
- ['boei',boei,[-22,83,1],[-19,95,10],.34,.24,one('hips'),flat(0xd5dae2),[.16,1,0,6]],
+ ['boei',boei,[-22,83,1],[-19,95,10],.34,.24,one('boei'),flat(0xd5dae2),[.16,1,0,6]],
  ['broek',pants,[-24,4,-17],[24,105,15],1.35,.95,wLeg,flat(DONKER),[.68,0,0,0]],
  ['laars',boot,[5,-.5,-9],[18,20,20],.75,.55,wBoot,flat(0x0c0c0f),[.2,.1,0,6],1],
  ['haar',hd(hair),[-10,157,-13],[10,178,10],.45,.3,one('head'),(x,y,z)=>mc(hex(0x2c1a10),hex(0x54331d),.5+.5*noise(x*1.3,y*.4,z*.4)),[.45,0,0,2]],
@@ -213,7 +216,7 @@ function build(hi,ver){const P=[],N=[],C=[],M=[],SI=[],SW=[],IX=[];const ps=part
   const bounds=ps.map(p=>[p[2],p[3],p[1],p[9]]);
   const scene=(x,y,z)=>{let d=99;for(const [a,b,f,mir] of bounds){const X=mir?abs(x):x;const m=2;if(X<a[0]-m||X>b[0]+m||y<a[1]-m||y>b[1]+m||z<a[2]-m||z>b[2]+m)continue;d=min(d,f(X,y,z))}return d};
   const add=(p,n,c,ao,m,w)=>{P.push(...p);N.push(...n);C.push(...c,ao);M.push(...m);w=w.filter(a=>a[1]>.004).sort((a,b)=>b[1]-a[1]).slice(0,4);while(w.length<4)w.push([0,0]);const s=w.reduce((a,b)=>a+b[1],0)||1;w.forEach(a=>{SI.push(a[0]);SW.push(a[1]/s)})};
-  for(const [naam,f,lo,hh,hl,hf,wf,cf,mat,mir] of ps){const h=hi?hf*(naam==='hoofd'?1.12:1.33):hl*(LO[naam]||1.7)*(ver?1.75:1);const N0=net(f,lo,hh,h);
+  for(const [naam,f,lo,hh,hl,hf,wf,cf,mat,mir] of ps){const h=hi?hf*({hoofd:1.0,handen:.72,klep:.75,pet:1.05,jas:.95,broek:1.1}[naam]??1.33):hl*(LO[naam]||1.7)*(ver?1.75:1);const N0=net(f,lo,hh,h);
     const and=ps.filter(p=>p[1]!==f&&!(/hoofd|tand/.test(naam)&&/tand|snor|wenk|haar|pet|klep/.test(p[0]))&&!(/snor|wenk|tand|penning|porto|lapjes|klep|ster|boei/.test(naam)));
     const weg=N0.V.map(v=>{for(const p of and){const X=p[9]?abs(v[0]):v[0];if(X<p[2][0]||X>p[3][0]||v[1]<p[2][1]||v[1]>p[3][1]||v[2]<p[2][2]||v[2]>p[3][2])continue;if(p[1](X,v[1],v[2])<-.75)return true}return false});
     const nr=new Int32Array(N0.V.length).fill(-1),V=[],F=[];for(let i=0;i<N0.F.length;i+=3){const t=[N0.F[i],N0.F[i+1],N0.F[i+2]];if(weg[t[0]]&&weg[t[1]]&&weg[t[2]])continue;for(const q of t){if(nr[q]<0){nr[q]=V.length;V.push(N0.V[q])}F.push(nr[q])}}

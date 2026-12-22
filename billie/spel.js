@@ -1,6 +1,6 @@
 import * as T from './drie.js';
 import {laad,stofje,Figuur} from './figuur.js';
-import * as D from './dans.js';import * as G from './geluid.js';
+import * as D from './dans.js';import {Solo,T as TT,LANG} from './solo.js';import {Bh} from './bh.js';import * as G from './geluid.js';
 const $=i=>document.getElementById(i),{sin,cos,PI,random,min,max,abs}=Math,cl=(x,a=0,b=1)=>max(a,min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
 const test=location.hash.slice(1);
 // ---------- beeld ----------
@@ -47,15 +47,18 @@ function bouwZaal(){for(const o of[...zaal.children]){zaal.remove(o);o.geometry?
 let lichtstand=1;function lampjes(t){const c=new T.Color(),{bol,pt,n}=lampen;if(!n)return;const pc=pt.geometry.attributes.color;for(let i=0;i<n;i++){const v=(.35+.9*max(0,sin(i*1.05-t*5))**2)*lichtstand+.012;c.setRGB(1.5*v,1.05*v,.5*v);bol.setColorAt(i,c);pc.setXYZ(i,v*.62,v*.4,v*.16)}bol.instanceColor.needsUpdate=true;pc.needsUpdate=true;bundels.forEach((b,i)=>{b.rotation.z=.22*sin(t*.5+i*1.7);b.rotation.x=-.32+.08*sin(t*.37+i);b.material.uniforms.s.value=.13*lichtstand})}
 // het lege podium voor de solo: rond plateau, doek en één lichtbundel
 const kegel=(()=>{const L=9,g=new T.ConeGeometry(1.25,L,48,1,true);g.translate(0,-L/2,0);const m=new T.Mesh(g,bundelM.clone());m.material.uniforms.k.value.set(0xfff0cf);m.material.uniforms.m.value=.12;m.material.side=T.BackSide;m.position.set(-1.1,8.9,1.2);return m})();let soloLamp;
-{const v=new T.Mesh(new T.PlaneGeometry(24,16),new T.MeshStandardMaterial({color:0x0d0a12,roughness:.22,metalness:.3}));v.rotation.x=-PI/2;v.position.y=-.42;v.receiveShadow=true;solozaal.add(v);
- const m=new T.MeshStandardMaterial({map:plankT.clone(),roughness:.26,metalness:.12});m.map.repeat.set(2,2);const p=new T.Mesh(new T.CylinderGeometry(2.15,2.2,.42,96),[frontM,m,frontM]);p.position.y=-.21;p.receiveShadow=true;solozaal.add(p);
+{const v=new T.Mesh(new T.RingGeometry(2.1,16,64),new T.MeshStandardMaterial({color:0x0d0a12,roughness:.22,metalness:.3}));v.rotation.x=-PI/2;v.position.y=-.42;v.receiveShadow=true;solozaal.add(v);
+ const m=new T.MeshStandardMaterial({map:plankT.clone(),roughness:.26,metalness:.12});m.map.repeat.set(2,2);const p=new T.Mesh(new T.CylinderGeometry(2.15,2.2,.42,96,1,true),frontM);p.position.y=-.21;m.transparent=true;m.opacity=.80;const pl=new T.Mesh(new T.CircleGeometry(2.15,96),m);pl.rotation.x=-PI/2;pl.receiveShadow=true;solozaal.add(pl);p.receiveShadow=true;solozaal.add(p);
  for(const y of[-.03,-.38]){const l=new T.Mesh(new T.CylinderGeometry(2.21,2.21,.05,96,1,true),goud);l.position.y=y;solozaal.add(l)}
- const n=44,b=new T.InstancedMesh(new T.SphereGeometry(.05,8,6),new T.MeshBasicMaterial({color:0xffffff}),n),M=new T.Matrix4(),q=[];for(let i=0;i<n;i++){const a=i/n*2*PI;q.push(cos(a)*2.24,-.2,sin(a)*2.24);b.setMatrixAt(i,M.makeTranslation(cos(a)*2.24,-.2,sin(a)*2.24));b.setColorAt(i,new T.Color(1,.8,.5))}
+ const n=22,b=new T.InstancedMesh(new T.SphereGeometry(.05,8,6),new T.MeshBasicMaterial({color:0xffffff}),n),M=new T.Matrix4(),q=[];for(let i=0;i<n;i++){const a=mix(.05,.95,(i+.5)/n)*PI;q.push(cos(a)*2.24,-.2,sin(a)*2.24);b.setMatrixAt(i,M.makeTranslation(cos(a)*2.24,-.2,sin(a)*2.24));b.setColorAt(i,new T.Color(1,.8,.5))}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(q,3));const pt=new T.Points(g,new T.PointsMaterial({size:.4,color:0xa86a28,map:gloedT,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));solozaal.add(b,pt);soloLamp={b,pt,n};
  const dg=new T.PlaneGeometry(22,14,300,1),dp=dg.attributes.position;for(let i=0;i<dp.count;i++){const x=dp.getX(i);dp.setZ(i,.2*sin(x*4.1)+.08*sin(x*9.7+1))}dg.computeVertexNormals();const d=new T.Mesh(dg,new T.MeshStandardMaterial({color:0x5a0c1a,roughness:.75,side:T.DoubleSide}));d.position.set(0,6,-4.2);solozaal.add(d);solozaal.add(kegel)}
+// stofjes die door de lichtbundel zweven
+const stof=(()=>{const n=110,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*3),3));const p=new T.Points(g,new T.PointsMaterial({size:.022,map:gloedT,color:0xffe9c8,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));p.frustumCulled=false;p.zaad=Array.from({length:n},()=>{const a=random()*2*PI,q=Math.sqrt(random())*1.1;return [cos(a)*q,random()*4.2,sin(a)*q,.03+random()*.06]});solozaal.add(p);return p})();
+const bh=new Bh();{solozaal.add(bh.o3);const m=new T.Mesh(bh.o3.geometry,bh.o3.material);m.frustumCulled=false;const g=new T.Group();g.scale.y=-1;g.add(m);bh.o3.add(g)}
 
 // ---------- dansers ----------
-let mod={},dansers=[],ster,fase='laad',aantal=+(ls('billie_n')||12),kwaad=-1,over=0,t0=0,schud=0;
+let mod={},dansers=[],ster,dans,fase='laad',aantal=+(ls('billie_n')||12),kwaad=-1,over=0,t0=0,schud=0;
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}}
 class Danser{constructor(i,rij,kol){this.i=i;this.f=new Figuur(aantal>12?mod.ver:mod.billie,stofje());this.f.mat.userData.u.uRand.value.set(.20,.24,.38);this.rij=rij;const n=min(kolommen,aantal-rij*kolommen);this.x=(kol-(n-1)/2)*SX;this.z=-rij*DI-.28;this.f.o.position.set(this.x,rij*HO,this.z);this.zaad=random();this.pi=(i*4+(random()*3|0))%D.POSES.length;this.p=D.POSES[this.pi];this.van=this.p;this.w=2;this.st='leef';this.volgende=2+random()*7;this.draai=0;S.add(this.f.o);this.uit=this.p}
   nieuw(){let q;const bezet=dansers.filter(d=>d!==this&&d.st==='leef'&&abs(d.rij-this.rij)+abs(d.x-this.x)/SX<1.6).map(d=>d.pi);let k=0;do q=random()*D.POSES.length|0;while((q===this.pi||bezet.includes(q))&&++k<12);this.van=this.uit;this.pi=q;this.p=D.POSES[q];this.w=0}
@@ -74,7 +77,7 @@ class Danser{constructor(i,rij,kol){this.i=i;this.f=new Figuur(aantal>12?mod.ver
   klaar(){this.st='weg';S.remove(this.f.o);this.f.weg();if(volgt===this)volgt=null}}
 let volgt=null;
 function rooster(){const a=innerWidth/innerHeight;HO=aantal>12&&a<.95?1.4:1.54;SX=aantal>12&&a<.8?1.5:1.2;if(aantal>12){kolommen=a<.8?4:a<1.3?6:11;rijen=Math.ceil(aantal/kolommen);return}if(a<.95)kolommen=aantal<=6?2:3;else kolommen=aantal<=6?6:aantal===9?5:6;rijen=Math.ceil(aantal/kolommen)}
-function opstellen(){for(const d of dansers)if(d.st!=='weg')d.klaar();rooster();bouwZaal();dansers=[];for(let i=0;i<aantal;i++)dansers.push(new Danser(i,Math.floor(i/kolommen),i%kolommen));kwaad=random()*aantal|0;over=aantal;if(ster)S.remove(ster.o);maat()}
+function opstellen(){for(const d of dansers)if(d.st!=='weg')d.klaar();rooster();bouwZaal();dansers=[];for(let i=0;i<aantal;i++)dansers.push(new Danser(i,Math.floor(i/kolommen),i%kolommen));kwaad=random()*aantal|0;over=aantal;if(ster)S.remove(ster.o,ster.sp);maat()}
 // ---------- camera ----------
 const kijk={p:new T.Vector3(),n:new T.Vector3()},wil={p:new T.Vector3(),n:new T.Vector3(),fov:24};let traag=3;
 function overzicht(){const a=cam.aspect;const hoog=(rijen-1)*HO+2.3+bordH,W=breedbeeld()?8.6:breed+.3;const t=Math.tan(12*PI/180),nut=.95;const d=max(hoog/2/t/nut,W/2/t/a)+.6;const my=hoog/2;const extra=0;wil.p.set(0,my+1.2-extra,d);wil.n.set(0,my-extra,-(rijen-1)*DI/2);wil.fov=24;S.fog.near=d+2;S.fog.far=d+34}
@@ -94,26 +97,29 @@ let slecht,klokT=0,vlag={};
 function eindFase(t,dt){
   if(fase==='fout'){const k=ss(.05,.8,t);lichtstand=1-ss(.1,.9,t);key.intensity=6.2*(1-.93*k);hemel.intensity=.95*(1-.8*k);S.environmentIntensity=.5*(1-.75*k);
     if(t>1.5&&!vlag.uit){vlag.uit=1;G.klak()}if(t>1.5){volg.intensity=0;$('zwart').style.opacity=1}if(t>2.3)naarSolo()}
-  else{const tel=(test!=='stil'&&G.tel())||((klokT-t0)/G.TEL),aan=ss(.0,.12,tel);let d=tel;if(tel>D.DANSLENGTE+4)d=(tel-4)%D.DANSLENGTE;const u=D.solo(d);
+  else{const tel=(test!=='stil'&&G.tel())||((klokT-t0)/G.TEL),aan=ss(.0,.12,tel),d=tel;
     if(!vlag.aan){vlag.aan=1;G.klak();$('zwart').style.opacity=0}
-    ster.o.position.set(u.x,0,0);ster.o.rotation.y=u.ry;ster.kijk=[0,.03];ster.lid=d>D.GREEPTEL&&d<9.6?.5*max(0,sin((d-D.GREEPTEL)*PI/.42)):0;
-    const vloeiend=tel>D.DANSLENGTE+4&&d<.7;ster.zet(vloeiend?D.stap(D.solo(D.DANSLENGTE).p,u.p,d/.7):u.p,dt);
-    for(const [b,n] of[[D.GREEPTEL-.05,'g'],[D.TENENTEL-.1,'t']])if(!vlag[n]&&tel>b&&tel<b+1){vlag[n]=1;G.hihi()}
-    // achterlicht komt pas op als hij zich omdraait
-    const vol=ss(3.8,4.4,tel);volg.intensity=aan*(5.4+1.4*vol);tegenA.intensity=mix(2.6,2.2,vol);tegenB.intensity=mix(1.2,1.8,vol);hemel.intensity=.08+.14*vol;S.environmentIntensity=.12+.16*vol;key.intensity=.3*vol;
-    kegel.material.uniforms.s.value=.34*aan;kegel.rotation.z=Math.atan2(u.x+1.1,8.9);volg.target.position.set(u.x,.9,0);
-    const c=new T.Color();for(let i=0;i<soloLamp.n;i++){const v=(.25+.9*(((i+Math.floor(tel*2))%4)===0))*vol+.05;soloLamp.b.setColorAt(i,c.setRGB(1.5*v,1.05*v,.5*v))}soloLamp.b.instanceColor.needsUpdate=true;soloLamp.pt.material.opacity=.15+.6*vol;
-    const smal=cam.aspect<1,ver=smal?mix(7.7,6.3,cl((cam.aspect-.42)/.3)):6.2,z=(p,n,f,s)=>{wil.p.set(...p);wil.n.set(...n);wil.fov=f;traag=s},knip=(b,n)=>tel>=b&&!vlag[n]?(vlag[n]=1,99):3;
-    if(d<4.4)z([mix(-.5,.1,d/4.4),1.0,ver*mix(.86,.76,d/4.4)],[0,1.0,0],30,knip(0,'a'));
-    else if(d<15.2)z([u.x*.75+.2,1.1,ver*.84],[u.x*.88,.93,0],30,3);
-    else if(d<22)z([u.x*.85,.75,ver*.86],[u.x*.88,.86,0],30,knip(15.2,'c'));
-    else if(d<27.2){const k=ss(22,25,d);z([-.3+.25*k,.8,ver*.88],[-.36,.86,0],30,2.5)}
-    else if(d<34.6)z([u.x*.7+.15,1.15,ver*.92],[u.x*.85,.95,0],30,knip(27.2,'e'));
-    else if(d<39.6){const k=ss(35,39,d);z([.45-.45*k,mix(1.0,.5,k),ver*mix(.84,.66,k)],[u.x*.8,1.0,0],30,3)}
-    else{const k=ss(45,48,d);z([u.x*.75,mix(1.15,1.0,k),ver*mix(.9,.72,k)],[u.x*.88,.95,0],30,knip(39.6,'f'))}
-    if(fase==='solo'&&tel>=D.DANSLENGTE)uitslag()}}
-function naarSolo(){fase='solo';t0=klokT;vlag={};zaal.visible=false;solozaal.visible=true;if(!ster||(mod.fijn&&!ster.fijn)){if(ster)S.remove(ster.o);ster=new Figuur(mod.fijn||mod.billie,stofje());ster.fijn=!!mod.fijn;ster.mat.userData.u.uRand.value.set(.10,.11,.16)}S.add(ster.o);if(slecht&&slecht.st==='kwaad')slecht.klaar();
-  S.background.set(0x050308);S.fog.color.set(0x050308);S.fog.near=9;S.fog.far=22;key.position.set(2.5,4,9);key.target.position.set(0,.9,0);key.angle=.3;key.shadow.camera.near=3;key.shadow.camera.far=16;volg.position.set(-1.6,7.5,6);volg.angle=.142;volg.castShadow=true;hemel.color.set(0x8a7cc0);G.muziek('solo',1)}
+    dans.stap(tel,cam.position);const X=dans.x;
+    for(const [b,n,doe] of[[1.7,'g',G.hihi],[10.85,'t',G.hihi],[TT.worp-.5,'w',()=>{G.fluit();G.demp(.45,.6)}],[TT.worp+.1,'z',G.zoef],[TT.kijk+.25,'k',G.hihi]])if(!vlag[n]&&tel>b){vlag[n]=1;if(tel<b+1)doe()}
+    if(bh.geland&&!vlag.plof){vlag.plof=1;G.plof()}
+    volg.intensity=aan*6.6;tegenA.intensity=2.3*aan;tegenB.intensity=1.8*aan;hemel.intensity=.20*aan;S.environmentIntensity=.26*aan;key.intensity=.35*aan;
+    kegel.material.uniforms.s.value=.30*aan;const vx=X*.8+.12*ss(TT.worp+.8,TT.land,d)*(1-ss(TT.op,TT.op+1,d));kegel.rotation.z=Math.atan2(vx+1.1,8.9);volg.target.position.set(vx,.85,0);
+    {const p=stof.geometry.attributes.position;for(let i=0;i<p.count;i++){const q=stof.zaad[i],y=(q[1]+klokT*q[3])%4.2,l=(8.9-y)/8.9;p.setXYZ(i,mix(-1.1,vx,l)+q[0]*l+.05*sin(klokT*.4+i),y,mix(1.2,0,l)+q[2]*l)}p.needsUpdate=true;stof.material.opacity=.55*aan}
+    const c=new T.Color();for(let i=0;i<soloLamp.n;i++){const v=(.2+.8*(((i+Math.floor(tel*2))%4)===0))*aan+.05;soloLamp.b.setColorAt(i,c.setRGB(1.5*v,1.05*v,.5*v))}soloLamp.b.instanceColor.needsUpdate=true;soloLamp.pt.material.opacity=.15+.5*aan;
+    const smal=cam.aspect<1,ver=smal?mix(7.5,6.2,cl((cam.aspect-.42)/.3)):5.4,z=(p,n,f,s)=>{wil.p.set(...p);wil.n.set(...n);wil.fov=f;traag=s},knip=(b,n)=>tel>=b&&!vlag[n]?(vlag[n]=1,99):3;
+    if(d<6)z([.35-.05*d,.95,ver*(.80-.008*d)],[X,.94,0],30,knip(0,'a'));
+    else if(d<9.6)z([X*.8,1.0,ver*.95],[X*.92,.92,0],30,3);
+    else if(d<12.4){const k=ss(9.8,12,d);z([X-.35*k,mix(.9,.45,k),ver*mix(.84,.70,k)],[X,mix(.95,1.02,k),0],30,2.6)}
+    else if(d<15.2)z([X*.85,1.0,ver*.86],[X*.95,.94,0],30,3);
+    else if(d<20.3)z([X*.85,.70,ver*.88],[X*.9,.86,0],30,3);
+    else if(d<TT.worp+.6){const k=ss(20.4,21.8,d);z([X+.62*k,.75,ver*.94],[X+.68*k,.84,0],30,4)}
+    else if(d<TT.op+.3){const k=ss(TT.loop,TT.pak,d);z([-.30,mix(.95,.85,k),ver*mix(.90,.74,k)],[-.38,mix(.84,.72,k),0],30,2.4)}
+    else{const k=ss(TT.op+.3,LANG+.6,d);z([X-.10+.05*sin(d*.25)*k,mix(.95,1.22,k),ver*mix(.74,smal?.52:.68,k)],[X-.06,mix(.85,smal?1.16:1.05,k),0],30,2.6)}
+    if(fase==='solo'&&tel>=LANG)uitslag()}}
+function naarSolo(){fase='solo';t0=klokT;vlag={};zaal.visible=false;solozaal.visible=true;if(!ster||(mod.fijn&&!ster.fijn)){if(ster){S.remove(ster.o);S.remove(ster.sp)}ster=new Figuur(mod.fijn||mod.billie,stofje(true));ster.fijn=!!mod.fijn;ster.mat.userData.u.uRand.value.set(.10,.11,.16);
+  // spiegeling in de gelakte vloer: zelfde lijf, op zijn kop
+  const m=new T.SkinnedMesh(mod.billie.g,stofje());m.bindMode='detached';m.bind(ster.mesh.skeleton,new T.Matrix4());m.frustumCulled=false;ster.sp=new T.Group();ster.sp.scale.y=-1;ster.sp.add(m);dans=new Solo(ster,bh)}S.add(ster.o,ster.sp);dans.opnieuw();if(slecht&&slecht.st==='kwaad')slecht.klaar();
+  S.background.set(0x050308);S.fog.color.set(0x050308);S.fog.near=9;S.fog.far=22;key.position.set(2.5,4,9);key.target.position.set(0,.9,0);key.angle=.3;key.shadow.camera.near=3;key.shadow.camera.far=16;volg.position.set(-1.6,7.5,6);volg.angle=.142;volg.castShadow=true;volg.shadow.mapSize.set(2048,2048);volg.shadow.radius=3;volg.shadow.bias=-.0004;volg.shadow.normalBias=.012;volg.shadow.camera.near=3;volg.shadow.camera.far=14;hemel.color.set(0x8a7cc0);tegenA.color.set(0x8fa6ff);tegenB.color.set(0xffa894);G.muziek('solo',1)}
 function uitslag(){if(fase==='uit')return;fase='uit';G.dreun();schud=1;toon('eind');const l=$('leut');l.classList.remove('knal');void l.offsetWidth;l.classList.add('knal');const o=document.querySelector('#eind .onder');o.style.opacity=0;o.style.pointerEvents='none';$('weer').disabled=true;setTimeout(()=>{o.style.opacity=1;$('weer').disabled=false;o.style.pointerEvents=''},1300);G.demp(.55,1.5)}
 function licht0(){zaal.visible=true;solozaal.visible=false;volg.castShadow=false;key.shadow.camera.near=6;key.shadow.camera.far=34;S.background.set(0x0b0612);S.fog.color.set(0x120a1c);S.environmentIntensity=.5;lichtstand=1;hemel.color.set(0x8a7cc0);hemel.intensity=.95;key.color.set(0xffe0b8);key.intensity=6.2;tegenA.color.set(0x5b7bff);tegenB.color.set(0xff4f8a);tegenA.intensity=1.7;tegenB.intensity=1.3;volg.color.set(0xfff0d0);volg.intensity=0;volg.angle=.055;$('zwart').style.opacity=0}
 function opnieuw(){licht0();fase='spel';opstellen();overzicht();cameraNu();begin()}
@@ -135,5 +141,5 @@ $('c').addEventListener('pointerdown',e=>{if(G.nu())G.wek();if(fase==='spel')raa
 document.addEventListener('visibilitychange',()=>{if(document.hidden)G.demp(0,.1);else if(G.nu()){G.wek();G.demp(fase==='uit'?.55:fase==='solo'?1:.75)}});
 try{[mod.billie,mod.ver]=await Promise.all([laad('billie.bin'),laad('billie-ver.bin'),document.fonts?.load('80px Bangers').catch(()=>{})]);opstellen();fase='start';hero();cameraNu();$('go').textContent='Spelen';$('go').disabled=false;
   if(test!=='stil'){requestAnimationFrame(lus);laad('billie-fijn.bin').then(m=>mod.fijn=m,()=>{})}
-  window.billie={beeldje,kies:i=>kies(dansers[i]),begin,get dansers(){return dansers},get fase(){return fase},get kwaad(){return kwaad},mod,laad,r,naarSolo,uitslag,cam,zetN:n=>{aantal=n;opstellen();cameraNu()},zetTijd:x=>{t0=klokT-x},G};
+  window.billie={S,bh,get dans(){return dans},get ster(){return ster},beeldje,kies:i=>kies(dansers[i]),begin,get dansers(){return dansers},get fase(){return fase},get kwaad(){return kwaad},mod,laad,r,naarSolo,uitslag,cam,zetN:n=>{aantal=n;opstellen();cameraNu()},zetTijd:x=>{t0=klokT-x},G};
 }catch(e){console.error(e);$('go').textContent='Laden mislukt, ververs de pagina'}
