@@ -84,7 +84,7 @@ export class Figuur{
       b['thu'+S].quaternion.setFromAxisAngle(Z,-p[g+2]*s*.7).multiply(q2.setFromAxisAngle(as,p[g+2]*s*.5))}
     // benen
     const doel={};for(const S of 'LR'){const i=S==='L'?34:39,r=R[S],pi=p[i+4];const fq=q().setFromEuler(eu.set(pi,p[i+3],0,'YXZ'));const an=(pi>=0?r.ab:r.ah).clone().applyQuaternion(fq);an.x+=p[i]/100;an.y+=p[i+1]/100;an.z+=(p[i+2]-(pi>=0?0:12.5))/100;doel[S]={fq,an}}
-    for(let k=0;k<2;k++)for(const S of 'LR'){const r=R[S],h=t1.copy(b['thi'+S].position).applyQuaternion(hq).add(b.hips.position),an=doel[S].an,L=(r.th.length()+r.sh.length())*.997;const hz=(h.x-an.x)**2+(h.z-an.z)**2;const mh=Math.sqrt(Math.max(.01,L*L-hz));if(h.y-an.y>mh)b.hips.position.y-=h.y-an.y-mh}
+    for(let k=0;k<2;k++)for(const S of 'LR'){const r=R[S],h=t1.copy(b['thi'+S].position).applyQuaternion(hq).add(b.hips.position),an=doel[S].an,L=(r.th.length()+r.sh.length())*.997;const hz=(h.x-an.x)**2+(h.z-an.z)**2;const mh=Math.sqrt(Math.max(.01,L*L-hz));if(p[(S==='L'?34:39)+1]<20&&h.y-an.y>mh)b.hips.position.y-=h.y-an.y-mh}
     for(const S of 'LR'){const s=S==='L'?1:-1,r=R[S],h=t1.copy(b['thi'+S].position).applyQuaternion(hq).add(b.hips.position);const an=doel[S].an,A=r.th.length(),C=r.sh.length();
       const d=t2.copy(an).sub(h);let l=Math.min(d.length(),(A+C)*.9995);d.normalize();const yaw=p[(S==='L'?34:39)+3];
       const pool=t3.set(Math.sin(yaw)+.12*s,0,Math.cos(yaw)).addScaledVector(Z.clone().applyQuaternion(hq),.6);pool.addScaledVector(d,-pool.dot(d)).normalize();

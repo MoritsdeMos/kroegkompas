@@ -51,6 +51,11 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 .choice:active{transform:scale(.97)}
 .choice:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .c0,.c1{background:var(--gold);color:#14110f}
+.choices:has(+.partyspel){margin-bottom:0!important}
+.partyspel{position:relative;z-index:1;display:block;width:78%;max-width:374px;margin:4px auto auto;padding:19px 14px;border-radius:16px;text-align:center;text-decoration:none;font:clamp(25px,7.2vw,32px)/1 Bangers,sans-serif;letter-spacing:.5px;color:var(--gold);transition:transform .15s;
+ background:repeating-conic-gradient(#e8f22e 0 25%,#1d4fb8 0 50%) 0 0/16px 16px repeat-x,repeating-conic-gradient(#e8f22e 0 25%,#1d4fb8 0 50%) 0 100%/16px 16px repeat-x,#1f3268;background-size:16px 8px,16px 8px,auto}
+@media (max-height:720px){#home:has(.partyspel) h1{font-size:44px;margin-bottom:0}#home:has(.partyspel) .choice{padding:12px}.partyspel{padding:14px;font-size:24px}}
+.partyspel:active{transform:scale(.97)}.partyspel:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .tune{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .tune span{font:15px Bangers,sans-serif;letter-spacing:.5px;color:var(--dim)}
 .music{display:flex;align-items:center;gap:6px;background:#1db954;color:#0b0b0b;border-radius:999px;padding:10px 14px;font:600 14px Archivo,sans-serif;text-decoration:none;min-height:40px}
@@ -105,6 +110,7 @@ h1,h2,.big{font-family:"Archivo Black",Archivo,system-ui,sans-serif;line-height:
 <section id="home" class="view">
   <h1>Waar ga je vandaag de bar doormidden drinken?</h1>
   <div class="choices" id="choices"></div>
+  <a class="partyspel" href="billie/">Billie Leuter</a>
   <div class="street" aria-hidden="true"><svg id="stage" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet"></svg></div>
 </section>
 

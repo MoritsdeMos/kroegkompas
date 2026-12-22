@@ -209,11 +209,11 @@ function net(f,lo,hi,h){const nx=Math.ceil((hi[0]-lo[0])/h)+1,ny=Math.ceil((hi[1
   return {V,F}}
 const grad=(f,p,e)=>{const [x,y,z]=p;const n=[f(x+e,y,z)-f(x-e,y,z),f(x,y+e,z)-f(x,y-e,z),f(x,y,z+e)-f(x,y,z-e)];const l=len(...n)||1;return n.map(v=>v/l)};
 
-function build(hi){const P=[],N=[],C=[],M=[],SI=[],SW=[],IX=[];const ps=parts;
+function build(hi,ver){const P=[],N=[],C=[],M=[],SI=[],SW=[],IX=[];const ps=parts;
   const bounds=ps.map(p=>[p[2],p[3],p[1],p[9]]);
   const scene=(x,y,z)=>{let d=99;for(const [a,b,f,mir] of bounds){const X=mir?abs(x):x;const m=2;if(X<a[0]-m||X>b[0]+m||y<a[1]-m||y>b[1]+m||z<a[2]-m||z>b[2]+m)continue;d=min(d,f(X,y,z))}return d};
   const add=(p,n,c,ao,m,w)=>{P.push(...p);N.push(...n);C.push(...c,ao);M.push(...m);w=w.filter(a=>a[1]>.004).sort((a,b)=>b[1]-a[1]).slice(0,4);while(w.length<4)w.push([0,0]);const s=w.reduce((a,b)=>a+b[1],0)||1;w.forEach(a=>{SI.push(a[0]);SW.push(a[1]/s)})};
-  for(const [naam,f,lo,hh,hl,hf,wf,cf,mat,mir] of ps){const h=hi?hf*(naam==='hoofd'?1.12:1.33):hl*(LO[naam]||1.7);const N0=net(f,lo,hh,h);
+  for(const [naam,f,lo,hh,hl,hf,wf,cf,mat,mir] of ps){const h=hi?hf*(naam==='hoofd'?1.12:1.33):hl*(LO[naam]||1.7)*(ver?1.75:1);const N0=net(f,lo,hh,h);
     const and=ps.filter(p=>p[1]!==f&&!(/hoofd|tand/.test(naam)&&/tand|snor|wenk|haar|pet|klep/.test(p[0]))&&!(/snor|wenk|tand|penning|porto|lapjes|klep|ster|boei/.test(naam)));
     const weg=N0.V.map(v=>{for(const p of and){const X=p[9]?abs(v[0]):v[0];if(X<p[2][0]||X>p[3][0]||v[1]<p[2][1]||v[1]>p[3][1]||v[2]<p[2][2]||v[2]>p[3][2])continue;if(p[1](X,v[1],v[2])<-.75)return true}return false});
     const nr=new Int32Array(N0.V.length).fill(-1),V=[],F=[];for(let i=0;i<N0.F.length;i+=3){const t=[N0.F[i],N0.F[i+1],N0.F[i+2]];if(weg[t[0]]&&weg[t[1]]&&weg[t[2]])continue;for(const q of t){if(nr[q]<0){nr[q]=V.length;V.push(N0.V[q])}F.push(nr[q])}}
@@ -235,6 +235,6 @@ function build(hi){const P=[],N=[],C=[],M=[],SI=[],SW=[],IX=[];const ps=parts;
   const kop={n,ix:IX.length,wide,bones:B,off:[]};let o=0;for(const b of bufs){kop.off.push(o);o+=(b.byteLength+3)&~3}
   const js=Buffer.from(JSON.stringify(kop));const pad=(4-(js.length%4))%4;const out=Buffer.alloc(4+js.length+pad+o);out.writeUInt32LE(js.length+pad,0);js.copy(out,4);out.fill(32,4+js.length,4+js.length+pad);
   bufs.forEach((b,i)=>Buffer.from(b.buffer).copy(out,4+js.length+pad+kop.off[i]));
-  const nm=new URL('../'+'billie'+(hi?'-fijn':'')+'.bin',import.meta.url);fs.writeFileSync(nm,out);console.log(nm.pathname,n,'punten',IX.length/3,'driehoeken',(out.length/1e6).toFixed(2)+'MB')}
+  const nm=new URL('../'+'billie'+(hi?'-fijn':ver?'-ver':'')+'.bin',import.meta.url);fs.writeFileSync(nm,out);console.log(nm.pathname,n,'punten',IX.length/3,'driehoeken',(out.length/1e6).toFixed(2)+'MB')}
 const only=process.argv[2];
-for(const [k,h] of [['bf',1],['b',0]])if(!only||only===k)build(h);
+for(const [k,h,v] of [['bf',1],['b',0],['bv',0,1]])if(!only||only===k)build(h,v); // fijn = solo, ver = 32 agenten tegelijk
