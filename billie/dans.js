@@ -1,4 +1,4 @@
-// Alle bewegingen: eigen danshoudingen, achterwaartse glijpas, strompelloop en de eigen dans van de ondoden ("De Laatste Ronde").
+// Alle bewegingen: eigen danshoudingen, achterwaartse glijpas en de solo in de spotlight.
 import {H,PN,meng,spiegel} from './figuur.js';
 const TAU=Math.PI*2,{sin,cos,PI,abs,max,min}=Math,cl=(x,a=0,b=1)=>max(a,min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 const LAAT=new Float32Array(PN);for(let i=0;i<PN;i++)LAAT[i]=i<6?0:i<9?.06:i<12?.17:(i<18||(i>=23&&i<29))?.1:(i<23||(i>=29&&i<34))?.2:i<44?0:.12;
@@ -42,41 +42,34 @@ export function glij(f){const h=Math.floor(f),x=f-h,S=GLIJ/2;const u=H();const a
   const z=(a?1:-1)*cos(PI*x);u[0]=-z*1.2;u[1]=-6.5+.8*sin(PI*x);u[3]=.1;u[4]=z*.1;u[5]=-z*.035;u[6]=.13+.02*sin(PI*x);u[7]=-z*.2;u[8]=z*.03;u[9]=-.16;u[10]=z*.1;
   const zw=(i,k)=>{u.set([.25,-.94,k*.34,.05,-.8,.42+k*.4,0,.1],i)};zw(12,-z);zw(23,z);u.set([.3,.45,.3],20);u.set([.3,.45,.3],31);return u}
 
-// ---- ondoden ----
-export function strompel(t,z){const f=t*1.05+z*3.1,h=Math.floor(f),x=f-h,a=h%2===0;const u=H();const S=17;const st=x=>-S+2*S*x;
-  const sleep=a; // één been sleept
-  const zwaai=ss(.05,.9,x);const staan=S-2*S*x,ga=-S+2*S*zwaai;const G=a?34:39,V=a?39:34;u[G]=(a?1:-1)*12;u[V]=(a?-1:1)*12;u[G+2]=ga+6;u[V+2]=staan+6;u[G+1]=(sleep?1.5:9)*sin(PI*x);u[G+4]=(sleep?.75:.4)*sin(PI*cl(x*1.1));u[V+4]=.3*ss(.75,1,x);u[G+3]=(a?.55:-.15);u[V+3]=(a?-.15:.55);
-  const s=(a?-1:1)*sin(PI*x);u[0]=s*7;u[1]=-9-4*cos(TAU*x);u[3]=.18;u[4]=-s*.12;u[5]=-s*.1;u[6]=.42+.08*cos(TAU*x);u[7]=s*.18;u[8]=s*.2+.06;u[9]=-.35+.12*cos(TAU*x+.6);u[10]=.15*sin(f*1.3);u[11]=.42+.1*sin(f*PI);
-  u.set([.3,-.9,.35+s*.2,.25,-.75,.6,.2,.6],12);u.set([.35,-.95,.05-s*.25,.1,-1,.12,-.4,.3],23);u.set([.45,.35,.2],20);u.set([.2,.5,.3],31);u[44]=.12+.1*sin(f*2);return u}
-const plat=a=>a;const BASE={mond:.1};const O=o=>H({...BASE,...o});
-// Tapkraan: hangen aan een denkbeeldige kraan en hem met het hele lijf omlaag trekken
-const TAP0=O({hip:[6,3,0],hr:[0,.1,.08],to:[-.1,.15,-.14],hd:[-.4,.1,.1],aR:[.35,.95,.4,.1,1,.35,0,.2],gR:[.8,.85,.6],aL:[.45,-.85,.1,.3,-.9,.2,0,.4],fL:[17,0,8,.3,0],fR:[-17,0,8,-.3,.55]});
-const TAP1=O({hip:[-9,-24,2],hr:[.18,-.35,-.05],to:[.5,-.4,.2],hd:[.35,-.1,.15],aR:[.55,-.65,.55,-.1,-.75,.65,0,.1],gR:[.8,.85,.6],aL:[.9,.05,-.45,.85,.35,-.4,0,-.4],gL:[.3,.2,.2],fL:[24,0,10,.5,.35],fR:[-25,0,8,-.6,0],mond:.3});
-const TAP2=O({hip:[8,-7,0],hr:[0,.5,.07],to:[-.15,.3,-.1],hd:[-.1,-.6,.25],aL:[.6,.15,.75,-.2,.95,.35,.2,0],gL:[.65,.65,.5],aR:[.5,-.85,-.2,.3,-.9,.1,0,.4],fL:[20,0,14,.6,0],fR:[-20,0,4,-.2,.6]});
-const TAP3=O({hip:[8,-13,2],hr:[.05,.5,.07],to:[.12,.3,-.1],hd:[.25,-.6,-.3],aL:[.6,-.05,.8,-.2,.95,.25,.2,0],gL:[.65,.65,.5],aR:[.5,-.85,-.2,.3,-.9,.1,0,.4],fL:[20,0,14,.6,0],fR:[-20,0,4,-.2,.6]});
-// Natte vloer: wegglijden in lage zijwaartse uitval, romp en armen slepen erachteraan
-const NAT=O({hip:[20,-31,0],hr:[.15,.25,-.06],to:[.35,.45,.42],hd:[-.2,.5,.35],aL:[.55,-.65,-.45,.45,-.35,-.8,0,-.3],gL:[.3,.3,.2],aR:[.85,-.05,-.4,.9,.25,-.25,0,-.3],gR:[.3,.3,.2],fL:[37,0,10,.8,0],fR:[-42,0,4,-.35,.1],mond:.28});
-const NATM=O({hip:[0,-9,0],hr:[.1,0,0],to:[.55,0,0],hd:[.45,0,-.2],aL:[.3,-.85,.45,-.5,-.7,.5,0,.4],aR:[.3,-.85,.45,-.5,-.7,.5,0,.4],fL:[10,0,8,.2,0],fR:[-10,0,8,-.2,0]});
-// Kelderluik: ineenduiken en wervel voor wervel omhoog
-const KEL0=O({hip:[0,-46,-8],hr:[.45,0,0],to:[.85,0,0],hd:[.6,0,0],aL:[.25,-.75,.65,-.9,-.1,.45,.2,.3],aR:[.25,-.7,.7,-.9,.05,.45,.2,.3],fL:[17,0,12,.5,.5],fR:[-17,0,6,-.5,.62]});
-const KEL1=O({hip:[0,-30,-4],hr:[.35,.15,0],to:[.75,.2,.15],hd:[.7,.1,.2],aL:[.3,-.75,.6,-.75,-.35,.5,.2,.4],aR:[.35,-.9,.2,.1,-.95,.3,.2,.3],fL:[17,0,12,.5,.2],fR:[-17,0,6,-.5,.2]});
-const KEL2=O({hip:[0,-13,0],hr:[.12,-.1,0],to:[.35,-.2,-.12],hd:[.65,-.1,-.2],aL:[.7,-.6,.35,.35,-.7,.6,0,.5],aR:[.7,-.6,.35,.35,-.7,.6,0,.5],fL:[17,0,12,.4,0],fR:[-17,0,6,-.4,0]});
-const KEL3=O({hip:[0,2,3],hr:[-.16,0,0],to:[-.42,0,0],hd:[-.55,0,.12],aL:[.75,.62,-.1,.6,.8,.1,.4,-.4],gL:[.35,.3,.1],aR:[.75,.62,-.1,.6,.8,.1,.4,-.4],gR:[.35,.3,.1],fL:[17,0,12,.4,.3],fR:[-17,0,6,-.4,.3],mond:.5});
-// Proost: stampen, glas vooruit, achterover en leegdrinken
-const PR=(z,s)=>{const p=O({hip:[s*6,-12,z],hr:[.06,s*.22,s*.05],to:[.16,-s*.2,-s*.12],hd:[-.1,-s*.1,s*.25],aL:[.35,-.35,.75,-.1,.35,.95,0,0],gL:[.65,.65,.5],aR:[.75,-.6,-.2,-.45,-.7,.5,-.5,.6],gR:[.7,.9,.7],fL:[14,0,8+z+(s>0?16:0),.25,0],fR:[-14,0,8+z+(s<0?16:0),-.25,0],mond:.2});return p};
-const SLOK=O({hip:[0,-10,38],hr:[-.22,0,0],to:[-.42,.1,-.05],hd:[-.6,0,0],aL:[.62,.45,.55,-.75,.35,-.15,.3,.1],gL:[.65,.65,.5],aR:[.75,-.6,-.35,-.35,-.75,.5,-.5,.6],gR:[.7,.9,.7],fL:[17,0,48,.35,0],fR:[-17,0,30,-.35,.3],mond:.55});
-// Omvallen: stijf als een plank, en de laatste knak
-const PL=s=>O({hip:[s*13,-1,34],hr:[0,0,-s*.2],to:[0,0,-s*.12],hd:[0,0,-s*.42],aL:[.2,-.98,0,.16,-.98,.05,0,-.5],gL:[.05,.05,.1],aR:[.2,-.98,0,.16,-.98,.05,0,-.5],gR:[.05,.05,.1],fL:[11,0,42,.15,s>0?0:.35],fR:[-11,0,42,-.15,s>0?.35:0]});
-const EIND0=O({hip:[0,-20,34],hr:[.2,0,0],to:[.6,0,0],hd:[.7,0,0],aL:[.5,-.8,-.4,.4,-.7,-.6,0,-.3],aR:[.5,-.8,-.4,.4,-.7,-.6,0,-.3],fL:[20,0,44,.4,0],fR:[-20,0,38,-.4,0]});
-const EIND=O({hip:[-5,-8,36],hr:[-.02,.3,-.08],to:[-.05,-.15,.12],hd:[-.08,-.12,.55],aL:[.85,.1,.45,-.35,-.6,.7,.3,.7],gL:[.5,.45,.3],aR:[.7,-.6,.3,.65,.1,.75,-1.2,-.6],gR:[.15,.25,.1],fL:[22,0,46,.5,.4],fR:[-18,0,36,-.45,0],mond:.42});
-const S=spiegel,RIJ=[[0,H({hip:[0,-6,0],to:[.35,0,.1],hd:[.4,0,.3]}),1]];const k=(b,p,d=.55,e=rek)=>RIJ.push([b,p,d,e]);
-for(const [o,m] of[[0,x=>x],[4,S]]){k(o+1,m(TAP0),.7);k(o+2,m(TAP1),.5);k(o+3,m(TAP2),.6);k(o+3.5,m(TAP3),.3);k(o+4,m(TAP2),.35)}
-for(const [o,m] of[[8,x=>x],[10,S],[12,x=>x],[14,S]]){k(o+1,m(NAT),.7);k(o+2,NATM,.6)}
-k(17,KEL0,.8);k(18.5,KEL0,.5);k(20.5,KEL1,1.9,zacht);k(22.4,KEL2,1.8,zacht);k(24,KEL3,1.2,zacht);
-k(25,PR(0,1),.5);k(26,PR(12,-1),.5);k(27,PR(24,1),.5);k(28,SLOK,.7);k(28.8,SLOK,.3);
-k(29.6,PL(1),.75,zacht);k(30.5,PL(-1),.85,zacht);k(31.2,EIND0,.55);k(32,EIND,.35);
-export const DANSLENGTE=32;
-export function ondans(tel,z){const t=cl(tel+(z-.5)*.09,0,99);let i=RIJ.length-1;while(i>0&&RIJ[i][0]-RIJ[i][2]>t)i--;let u;if(i===0)u=new Float32Array(RIJ[0][1]);else{const [b,p,d,e]=RIJ[i];u=stap(RIJ[i-1][1],p,(t-b+d)/d/1,e)}
-  // ieder lijk danst net anders
-  const s=z*40;u[1]-=1.2*abs(sin(t*PI));u[8]+=.05*sin(s);u[10]+=.12*sin(s*2);u[11]+=.12*sin(s*3)+.02*sin(t*9+s);u[13]+=.08*sin(s*4);u[24]+=.08*sin(s*5);u[16]+=.03*sin(t*7+s);u[27]+=.03*sin(t*8+s);u[44]+=.05*sin(t*3+s);return u}
-export {TAP0,TAP1,TAP2,NAT,NATM,KEL0,KEL1,KEL2,KEL3,SLOK,EIND,PR,PL};
+// ---- de solo ----
+// Eigen routine van 32 tellen; de losse moves (glijpas, voorover hangen, greep, op de tenen) staan elk op zichzelf.
+const RUG=H({hip:[0,-3,0],to:[.12,0,0],hd:[.45,0,0],aL:[.42,-.9,.05,.1,-.95,.25,0,0],aR:[.42,-.9,.05,.1,-.95,.25,0,0],fL:[21,0,6,.35,0],fR:[-21,0,6,-.35,0]});
+const RUG2=H({hip:[5,-5,0],hr:[0,0,.08],to:[-.02,0,-.12],hd:[.05,1.05,.05],aL:[.42,-.9,.05,.1,-.95,.25,0,0],aR:[.95,-.1,.05,.75,-.6,.2,0,-.3],gR:[.1,.2,.1],fL:[21,0,6,.35,0],fR:[-21,0,6,-.35,.5]});
+const RUG3=spiegel(RUG2);
+const SALUUT=H({hip:[4,-3,0],hr:[0,-.15,.07],to:[-.12,.12,-.1],hd:[-.08,.1,-.08],aR:[.5,.55,.65,-.85,.42,-.30,.2,0],gR:[.03,.05,.3],aL:[.65,-.72,-.1,-.45,-.7,.5,-.6,.5],gL:[.5,.55,.4],fL:[17,0,6,.35,0],fR:[-17,0,10,-.45,.5]});
+const HEUP=a=>H({hip:[13*a,-9,0],hr:[0,-.2*a,.2*a],to:[.02,.3*a,-.32*a],hd:[-.05,.1*a,.18*a],aL:a>0?[.9,.1,.2,.2,.85,.45,0,0]:[.4,-.8,-.3,.3,-.6,.7,0,.2],aR:a>0?[.4,-.8,-.3,.3,-.6,.7,0,.2]:[.9,.1,.2,.2,.85,.45,0,0],gL:[.5,.7,.6],gR:[.5,.7,.6],fL:[20,0,8,.4,a>0?0:.6],fR:[-20,0,8,-.4,a>0?.6:0]});
+const GREEP=k=>H({hip:[0,-9+5*k,2+7*k],hr:[-.12*k,.12,0],to:[.36-.08*k,.16,.16],hd:[-.28-.1*k,-.1,.16],aR:[.02,-.97,.25,-.62,-.74,.40,.3,.2],gR:[.55,.6,.6],aL:[.85,.45,.1,.35,.9,.25,.2,-.3],gL:[.1,.2,.1],fL:[14,0,7,-.12,.35+.3*k],fR:[-14,0,7,.12,.35+.3*k],mond:.1+.16*k});
+const DRAAI=H({hip:[0,2,0],to:[-.03,0,0],hd:[-.05,0,0],aL:[.35,-.7,.6,-.85,.35,.35,.3,.2],aR:[.35,-.75,.5,-.8,.45,.3,.3,.2],gL:[.6,.7,.5],gR:[.6,.7,.5],fL:[2,0,8,0,.6],fR:[-7,17,1,-.5,.9]});
+const TENEN=H({hip:[0,4,5],hr:[.06,.1,0],to:[-.2,-.15,.06],hd:[-.12,-.35,-.1],aL:[.75,.55,-.1,-.15,.98,.15,.2,-.2],gL:[.05,.1,.05],aR:[.65,-.72,-.22,.62,-.76,.12,0,-.6],gR:[.1,.15,.1],fL:[6,0,8,.12,1.22],fR:[-6,0,5,-.12,1.22]});
+const SCHOP=H({hip:[-7,-6,-2],hr:[-.16,.25,-.08],to:[-.05,-.4,.08],hd:[.02,.15,0],aL:[.6,-.6,-.5,.3,-.55,.7,0,.2],aR:[.55,-.15,.8,.1,.35,.92,0,0],gL:[.6,.7,.5],gR:[.6,.7,.5],fL:[10,30,52,.1,-.25],fR:[-12,0,4,-.35,0]});
+const WIJD=H({hip:[0,-26,0],hr:[.1,0,0],to:[.2,0,0],hd:[-.1,0,0],aL:[.95,.05,.1,.1,-.95,.2,0,.2],aR:[.95,.05,.1,.1,-.95,.2,0,.2],gL:[.2,.3,.2],gR:[.2,.3,.2],fL:[35,0,8,.8,0],fR:[-35,0,8,-.8,0]});
+const KLAP=H({hip:[0,3,0],to:[-.16,0,0],hd:[-.25,0,0],aL:[.45,.75,.5,-.6,.75,.2,.3,.1],aR:[.45,.75,.5,-.6,.75,.2,.3,.1],gL:[.05,.05,.1],gR:[.05,.05,.1],fL:[7,0,8,.2,.6],fR:[-7,0,8,-.2,.6]});
+const SLOT=H({hip:[8,-21,2],hr:[.02,.2,.05],to:[-.05,-.05,-.12],hd:[-.02,-.2,-.08],aR:[.5,.55,.65,-.85,.42,-.30,.2,0],gR:[.03,.05,.3],aL:[.3,-.1,.95,.02,-.05,1,0,0],gL:[0,1,1],fL:[31,0,20,.7,0],fR:[-34,0,-4,-.4,.4],mond:.2});
+// voorover hangen: het hele lijf kantelt als een plank om de enkels
+const hang=h=>H({hip:[0,-2-90*(1-cos(h)),2+90*sin(h)],hr:[h,0,0],to:[-.04,0,0],hd:[-.32*h,0,0],aL:[.16,-.98,-.12*h,.1,-.98,.1,0,-.3],aR:[.16,-.98,-.12*h,.1,-.98,.1,0,-.3],gL:[.15,.2,.2],gR:[.15,.2,.2],fL:[9,0,8,.1,0],fR:[-9,0,8,-.1,0]});
+const RIJ=[[0,RUG,1,rek]],k=(b,p,d=.5,e=rek)=>RIJ.push([b,p,d,e]);
+k(2,RUG2);k(3,RUG3);k(4.4,SALUUT,.9);k(5.5,HEUP(1));k(6.5,HEUP(-1));k(7,HEUP(1),.4);k(7.5,HEUP(-1),.4);k(8.2,GREEP(0),.55);
+k(15.6,hang(0),.7,zacht);k(20.8,DRAAI,.6,zacht);k(23.2,TENEN,.6);k(26,SCHOP,.6);k(27,spiegel(SCHOP),.75);k(28,WIJD,.7);k(29,KLAP,.6);k(30,HEUP(1),.6);k(30.6,HEUP(-1),.5);k(31.8,SLOT,.8);
+// plek en draai op het podium: [tel, x in meters, draaiing]
+const WEG=[[0,0,PI],[3.6,0,PI],[4.4,0,0],[5.5,.2,0],[7.5,.5,0],[9.4,.5,-.1],[10.1,.5,PI/2],[15,-1,PI/2],[15.6,-1,1.2],[20.4,-1,1.2],[20.9,-.9,1.35],[22.9,0,PI*6],[25.4,0,PI*6],[32,0,PI*6]];
+const G0=10,G1=15,PASSEN=150/GLIJ;export const DANSLENGTE=32;
+function rij(t){let i=RIJ.length-1;while(i>0&&RIJ[i][0]-RIJ[i][2]>t)i--;if(!i)return new Float32Array(RUG);const [b,p,d,e]=RIJ[i],f=(t-b+d)/d;let naar=p;
+  if(b===8.2&&t>8.2)naar=GREEP(max(0,sin((t-8.2)*PI/.42))**2);
+  if(b===15.6&&t>16)naar=hang(.78*ss(16.2,17.9,t)*(1-ss(18.9,20.2,t))+.012*sin(t*22)*ss(17.6,18,t)*(1-ss(18.9,19.2,t)));
+  const van=b===15.6?glij(PASSEN):b===20.8?hang(0):RIJ[i-1][1];return f>=1.6?new Float32Array(naar):stap(van,naar,f,e)}
+export function solo(tel){const t=cl(tel,0,DANSLENGTE+4),glijdt=t>=G0&&t<=G1;let u;
+  if(t>G0-.4&&t<=G1){const g=glij(max(0,t-G0)/(G1-G0)*PASSEN);u=t<G0?stap(rij(G0-.4),g,(t-G0+.4)/.4):g}else u=rij(t);
+  let i=WEG.length-1;while(i>0&&WEG[i][0]>t)i--;const a=WEG[i],b=WEG[min(i+1,WEG.length-1)],f=ss(0,1,(t-a[0])/max(.01,b[0]-a[0]));
+  const x=glijdt?.5-1.5*(t-G0)/(G1-G0):a[1]+(b[1]-a[1])*f,ry=a[2]+(b[2]-a[2])*f;
+  if(!glijdt&&!(t>16&&t<20.3))u[1]-=1.1*abs(sin(t*PI));return {p:u,x,ry}}

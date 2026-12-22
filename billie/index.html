@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Billie Leut</title>
-<meta name="claude:search" content="Billie Leut, een partyspel voor één telefoon. Spelers tikken om de beurt een glitterende 3D-danser aan. Wie veilig zit ziet hem achteruit van het podium glijden, wie de ondode danser raakt krijgt een schrikmoment en een dans van ondode dansers. Kroegspel, doorgeefspel.">
+<title>Billie Leuter</title>
+<meta name="claude:search" content="Billie Leuter, een partyspel voor één telefoon. Spelers tikken om de beurt een dansende 3D-politieagent aan op een theaterpodium. Wie veilig zit ziet hem moonwalkend vertrekken, wie de verkeerde raakt krijgt een solo in de spotlight en verliest. Kroegspel, doorgeefspel.">
 <meta name="theme-color" content="#120a1c"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Bangers&display=swap" rel="stylesheet">
 <style>
@@ -11,7 +11,7 @@ html,body{height:100%;overflow:hidden;background:#120a1c;color:#fff4dc;font:500 
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .l{position:fixed;inset:0;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;align-items:center;pointer-events:none;transition:opacity .35s}
 .l>*{pointer-events:auto}.weg{opacity:0!important;visibility:hidden;transition:opacity .35s,visibility 0s .35s}.weg *{pointer-events:none!important}
-h1{font:clamp(68px,21vw,132px)/.86 Bangers,Impact,sans-serif;color:#ffc93c;text-align:center;text-shadow:0 4px 0 #a3271f,0 9px 26px #0009;transform:rotate(-4deg);margin-top:6px;padding:0 .08em}
+h1{font:clamp(76px,29vw,190px)/.82 Bangers,Impact,sans-serif;color:#ffc93c;text-align:center;text-shadow:0 4px 0 #a3271f,0 9px 26px #0009;transform:rotate(-4deg);margin-top:6px;padding:0 .08em}
 #start{background:linear-gradient(#120a1ccc,#120a1c00 34%,#120a1c00 52%,#120a1ce6 82%)}
 #start .onder{margin-top:auto;width:100%;max-width:420px;display:grid;gap:14px;text-align:center}
 #start p{text-shadow:0 2px 8px #000,0 0 22px #000}
@@ -21,8 +21,8 @@ h1{font:clamp(68px,21vw,132px)/.86 Bangers,Impact,sans-serif;color:#ffc93c;text-
 .groot{height:66px;border:0;border-radius:18px;background:#ffc93c;color:#24100c;font:34px/1 Bangers,sans-serif;letter-spacing:.5px;box-shadow:0 5px 0 #a3271f;cursor:pointer;width:100%}
 .groot:active{transform:translateY(4px);box-shadow:0 1px 0 #a3271f}.groot:disabled{opacity:.75}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#hud{justify-content:space-between}
-#tel{font:30px/1 Bangers,sans-serif;text-shadow:0 2px 0 #000,0 0 16px #000;letter-spacing:.4px}
+#hud{justify-content:flex-end}.voet{display:grid;gap:4px;text-align:center}
+#tel{font:22px/1 Bangers,sans-serif;text-shadow:0 2px 0 #000,0 0 16px #000;letter-spacing:.4px}
 #zeg{font:clamp(25px,7.4vw,36px)/1.05 Bangers,sans-serif;text-align:center;text-shadow:0 2px 0 #000,0 0 18px #000;color:#ffc93c;letter-spacing:.4px}
 #zeg.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}}
 #eind{justify-content:center}
@@ -33,10 +33,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #eind p{font-weight:700;text-shadow:0 2px 8px #000}
 #zwart{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
 </style></head><body>
-<canvas id="c" aria-label="Podium met dansers"></canvas><div id="zwart"></div>
-<div id="start" class="l"><h1>Billie<br>Leut</h1><div class="onder"><p>Tik om de beurt een danser aan en geef de telefoon door. Eén van hen is ondood. Wie hem raakt, verliest.</p>
-<div class="keus" role="group" aria-label="Aantal dansers"><span>Dansers</span><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button></div>
-<button class="groot" id="go" disabled>Dansers kleden zich om…</button></div></div>
-<div id="hud" class="l weg"><div id="tel" aria-live="polite"></div><div id="zeg" aria-live="polite"></div></div>
-<div id="eind" class="l weg"><div id="leut">Billie<br> Leut!</div><div class="onder"><p>Verloren. De ondoden dansen op jouw kosten.</p><button class="groot" id="weer">Nog een rondje</button></div></div>
+<canvas id="c" aria-label="Podium met dansende agenten onder een lichtbord met Billie Leuter"></canvas><div id="zwart"></div>
+<div id="start" class="l"><h1>Billie<br>Leuter</h1><div class="onder"><p>Tik om de beurt een agent aan en geef de telefoon door. Eén van hen is Billie Leut. Wie hem raakt, verliest.</p>
+<div class="keus" role="group" aria-label="Aantal agenten"><span>Agenten</span><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button></div>
+<button class="groot" id="go" disabled>Agenten kleden zich om…</button></div></div>
+<div id="hud" class="l weg"><div class="voet"><div id="zeg" aria-live="polite"></div><div id="tel" aria-live="polite"></div></div></div>
+<div id="eind" class="l weg"><div id="leut">Billie<br> Leut!</div><div class="onder"><p>Je bent de Billie Leut. Verloren!</p><button class="groot" id="weer">Nog een rondje</button></div></div>
 <script type="module" src="spel.js"></script></body></html>

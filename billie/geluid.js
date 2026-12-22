@@ -15,8 +15,7 @@ let hihis;const bouwHihi=()=>hihis??=[0,1,2,3].map(v=>maak(.55,d=>{const p=1+[0,
   zucht(d,0,.045,.5);stem(d,S(.032),.105,x=>p*(690+230*min(1,x*2.4)-90*max(0,x-.7)/.3),IE,.24,.16,.006);
   zucht(d,S(.165),.045,.55);stem(d,S(.198),.165,x=>p*(760+300*min(1,x*3)+14*sin(x*30)-210*max(0,x-.62)/.38),IE,.27,.18,.006)}));
 export function hihi(){speel(bouwHihi()[random()*4|0],C.currentTime,2.3,.9,.97+random()*.07)}
-export function voorbereid(){bouwHihi();trom();setTimeout(bouwEng,1200)}
-export const proef=()=>{bouwHihi();bouwEng();trom();return {hihi:hihis,gil:[gil],brom,kick:[kick],klap:[klap]}};
+export function voorbereid(){bouwHihi();trom()}
 let kick,klap,hat,tom;function trom(){if(kick)return;kick=maak(.4,(d,n)=>{let p=0;for(let i=0;i<n;i++){const t=i/R;p+=2*PI*(46+130*exp(-t*38))/R;d[i]=sin(p)*exp(-t*9)*.95+(random()*2-1)*exp(-t*400)*.3}});
   klap=maak(.3,(d,n)=>{let a=0,b=0;for(let i=0;i<n;i++){const t=i/R,w=random()*2-1;a+=.4*(w-a);b+=.1*(a-b);const e=t<.03?exp(-(t%.01)*260):exp(-(t-.03)*22);d[i]=(a-b)*e*1.5}});
   hat=maak(.12,(d,n)=>{let a=0;for(let i=0;i<n;i++){const w=random()*2-1;d[i]=(w-a)*exp(-i/R*42)*.4;a=w}});
@@ -26,22 +25,22 @@ function toon(t,f,dur,type,vol,cut,doel=muz,gal=0,det=0){const o=C.createOscilla
 export const BPM=112,TEL=60/BPM;let klok,start0=0,stapNr=0,soort='';
 // eigen discogroef in D mineur
 const BAS=[[38,0,0,50,0,0,41,0,43,0,0,55,0,45,0,0],[36,0,0,48,0,43,0,0,46,0,0,58,0,0,45,43]],AKK=[[62,65,69,72],[60,64,67,70]];
-const BASE=[[31,0,0,0,0,0,32,0,31,0,0,0,37,0,0,0],[31,0,0,0,34,0,0,0,30,0,0,32,0,0,31,0]],AKE=[[55,58,62,66],[56,59,63,67],[55,58,62,69],[54,57,60,66]];
+const BASE=[[28,0,0,40,0,0,31,0,33,0,0,33,0,34,35,0],[28,0,0,40,0,0,31,0,26,0,0,26,0,27,0,0]],AKE=[[59,62,64,67],[57,60,64,69]];
 function tik(){if(!soort)return;while(start0+stapNr*TEL/4<C.currentTime+.18){const t=start0+stapNr*TEL/4,s=stapNr%16,m=Math.floor(stapNr/16);
   if(soort==='disco'){const b=BAS[(m>>1)%2][s];if(s%4===0)speel(kick,t,.6,0,1,muz);if(s%8===4)speel(klap,t,.32,.12,1,muz);if(s%4===2)speel(hat,t,.5,0,1,muz);else if(s%2)speel(hat,t,.16,0,1.2,muz);if(b)toon(t,mt(b),TEL*.32,'sawtooth',.2,620);
     if([2,5,10,11].includes(s)&&m%4!==3)for(const n of AKK[(m>>1)%2])toon(t,mt(n),.11,'sawtooth',.035,2600,muz,.3,(n%3-1)*7);if(m%4===3&&s%4===0)toon(t,mt([74,72,69,67][s/4]),TEL*.8,'square',.035,2200,muz,.7)}
-  else{const b=BASE[m%2][s];if(s===0||s===8||s===11)speel(kick,t,.95,0,.9,muz);if(s%8===4)speel(klap,t,.6,.5,.8,muz);if(s===6||s===14||s===15)speel(tom,t,.55,.2,s===15?.8:1,muz);if(s%2)speel(hat,t,.18,0,.8,muz);if(b)toon(t,mt(b),TEL*.7,'sawtooth',.32,420);
-    if(s===0)for(const n of AKE[m%4]){toon(t,mt(n),TEL*3.6,'square',.035,1500,muz,.6,6);toon(t,mt(n-12),TEL*3.6,'sawtooth',.03,900,muz,.4,-6)}if(s===10&&m%2)for(const n of[79,80])toon(t,mt(n),.16,'square',.03,3200,muz,.9)}
+  else{const b=BASE[m%2][s],in_=stapNr<16; // eerste maat: alleen knippen en bas
+    if(s%8===4)speel(klap,t,in_?.35:.5,.3,in_?1.5:1,muz);if(!in_){if(s===0||s===7||s===8||s===10)speel(kick,t,.75,0,1,muz);if(s%2===0)speel(hat,t,s%4===2?.42:.2,0,1,muz);if(s===15)speel(tom,t,.35,.1,1.3,muz)}
+    if(b&&(!in_||s===0||s===6||s===8))toon(t,mt(b),TEL*.36,'sawtooth',.26,640);if(!in_&&(s===3||s===6||s===14))for(const n of AKE[m%2])toon(t,mt(n),.12,'sawtooth',.036,2800,muz,.35,(n%3-1)*8);
+    if(m>=4&&m%2===1&&[0,3,6,8].includes(s))toon(t,mt({0:76,3:79,6:78,8:71}[s]),TEL*.6,'square',.03,2400,muz,.6)}
   stapNr++}}
 export function muziek(s,vol=1){if(!C)return;clearInterval(klok);soort=s;muz.gain.cancelScheduledValues(0);muz.gain.setValueAtTime(vol,C.currentTime);if(!s)return;trom();start0=C.currentTime+.06;stapNr=0;tik();klok=setInterval(tik,50);return start0}
 export const tel=()=>soort&&C?(C.currentTime-start0)/TEL:0;
 export function demp(v,sec=.5){if(C){muz.gain.cancelScheduledValues(0);muz.gain.setTargetAtTime(v,C.currentTime,sec/3)}}
 // plaat die stilvalt + hartslag
 export function stop(){clearInterval(klok);soort='';muz.gain.setTargetAtTime(0,C.currentTime,.05);const o=C.createOscillator(),g=C.createGain(),t=C.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(24,t+.75);g.gain.setValueAtTime(.28,t);g.gain.linearRampToValueAtTime(0,t+.8);const l=C.createBiquadFilter();l.type='lowpass';l.frequency.value=700;o.connect(l).connect(g).connect(uit);o.start(t);o.stop(t+.85);
-  for(const [q,v] of[[.75,.7],[.93,.5],[1.4,.9],[1.58,.6]])speel(tom,t+q,v,.1,.62)}
-let gil,brom;function bouwEng(){if(gil)return;gil=maak(1.5,(d,n)=>{const A=[[900,260,1],[1500,320,.9],[2900,500,.7],[4200,700,.5]];stem(d,0,1.3,x=>430+420*min(1,x*5)-260*max(0,x-.55),A,.32,.9,.16);stem(d,0,1.2,x=>655+300*min(1,x*7)-330*max(0,x-.5),A,.24,.6,.2);let p=0;for(let i=0;i<n;i++){const t=i/R;p+=2*PI*(34+80*exp(-t*9))/R;d[i]=Math.tanh(d[i]*2.6)*.8+sin(p)*exp(-t*2.6)*.8}});
-  brom=[0,1,2].map(v=>maak(1.7,d=>stem(d,0,1.6,x=>[74,88,66][v]*(1+.25*sin(x*3.4)),[[520,120,1],[900+v*90,140,.7],[2400,300,.18]],.34,.35,.09)))}
-export function schrik(){bouwEng();speel(gil,C.currentTime,1.35,.6)}
-export function kreun(v=0){bouwEng();speel(brom[v%3],C.currentTime,.5,.6,.85+random()*.3)}
+}
+// lichtschakelaar in een lege zaal
+export function klak(){trom();const t=C.currentTime;speel(klap,t,.9,.9,.55);speel(tom,t,.7,.7,.7)}
 export function dreun(){trom();const t=C.currentTime;speel(kick,t,1.3,.8,.6);speel(tom,t,1.1,.8,.5);speel(klap,t,.9,.9,.55);for(const n of[31,43,55,56,62])toon(t,mt(n),1.9,'sawtooth',.09,1900,uit,.8)}
 export function tikje(){trom();speel(hat,C.currentTime,.5);toon(C.currentTime,mt(74),.09,'triangle',.12,3000,uit,.3)}
