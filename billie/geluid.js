@@ -14,8 +14,14 @@ const IE=[[420,130,1],[2350,190,.75],[3150,240,.6],[4300,420,.25]];
 let hihis;const bouwHihi=()=>hihis??=[0,1,2,3].map(v=>maak(.55,d=>{const p=1+[0,.07,-.06,.12][v];const S=s=>s*R|0;
   zucht(d,0,.045,.5);stem(d,S(.032),.105,x=>p*(690+230*min(1,x*2.4)-90*max(0,x-.7)/.3),IE,.24,.16,.006);
   zucht(d,S(.165),.045,.55);stem(d,S(.198),.165,x=>p*(760+300*min(1,x*3)+14*sin(x*30)-210*max(0,x-.62)/.38),IE,.27,.18,.006)}));
-export function hihi(){speel(bouwHihi()[random()*4|0],C.currentTime,2.3,.9,.97+random()*.07)}
-export function voorbereid(){bouwHihi();trom()}
+// Eigen opnames van Morits: zet de bestanden in deze map en de namen in deze lijst. Ze rouleren; is de lijst leeg of laadt er niets, dan klinkt de gemaakte hi hi.
+export const OPNAMES=[];
+let opn=[],zak=[],laatst=-1,bezig;
+const laadOpnames=()=>bezig??=Promise.all(OPNAMES.map(async n=>{try{const r=await fetch(n);if(r.ok)opn.push(await C.decodeAudioData(await r.arrayBuffer()))}catch(e){console.warn('opname niet geladen',n)}}));
+// elke opname komt langs voordat er een terugkomt, en nooit twee keer dezelfde achter elkaar
+function volgende(){if(!zak.length){zak=opn.map((_,i)=>i).sort(()=>random()-.5);if(zak.length>1&&zak[zak.length-1]===laatst)zak.reverse()}return laatst=zak.pop()}
+export function hihi(){if(opn.length){speel(opn[volgende()],C.currentTime,1.6,.25);return}speel(bouwHihi()[random()*4|0],C.currentTime,2.3,.9,.97+random()*.07)}
+export function voorbereid(){bouwHihi();trom();return laadOpnames()}
 let kick,klap,hat,tom;function trom(){if(kick)return;kick=maak(.4,(d,n)=>{let p=0;for(let i=0;i<n;i++){const t=i/R;p+=2*PI*(46+130*exp(-t*38))/R;d[i]=sin(p)*exp(-t*9)*.95+(random()*2-1)*exp(-t*400)*.3}});
   klap=maak(.3,(d,n)=>{let a=0,b=0;for(let i=0;i<n;i++){const t=i/R,w=random()*2-1;a+=.4*(w-a);b+=.1*(a-b);const e=t<.03?exp(-(t%.01)*260):exp(-(t-.03)*22);d[i]=(a-b)*e*1.5}});
   hat=maak(.12,(d,n)=>{let a=0;for(let i=0;i<n;i++){const w=random()*2-1;d[i]=(w-a)*exp(-i/R*42)*.4;a=w}});
