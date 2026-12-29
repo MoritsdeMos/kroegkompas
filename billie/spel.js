@@ -97,7 +97,7 @@ let slecht,klokT=0,vlag={};
 function eindFase(t,dt){
   if(fase==='fout'){const k=ss(.05,.8,t);lichtstand=1-ss(.1,.9,t);key.intensity=6.2*(1-.93*k);hemel.intensity=.95*(1-.8*k);S.environmentIntensity=.5*(1-.75*k);
     if(t>1.5&&!vlag.uit){vlag.uit=1;G.klak()}if(t>1.5){volg.intensity=0;$('zwart').style.opacity=1}if(t>2.3)naarSolo()}
-  else{const tel=(test!=='stil'&&G.tel())||((klokT-t0)/G.TEL),aan=ss(.0,.12,tel),d=tel;
+  else{const tel=soloTel(),aan=ss(.0,.12,tel),d=tel;
     if(!vlag.aan){vlag.aan=1;G.klak();$('zwart').style.opacity=0}
     dans.stap(tel,cam.position);const X=dans.x;
     for(const [b,n,doe] of[[1.7,'g',G.hihi],[10.85,'t',G.hihi],[TT.worp-.5,'w',()=>{G.fluit();G.demp(.45,.6)}],[TT.worp+.1,'z',G.zoef],[TT.kijk+.25,'k',G.hihi]])if(!vlag[n]&&tel>b){vlag[n]=1;if(tel<b+1)doe()}
@@ -116,7 +116,9 @@ function eindFase(t,dt){
     else if(d<TT.op+.3){const k=ss(TT.loop,TT.pak,d);z([-.30,mix(.95,.85,k),ver*mix(.90,.74,k)],[-.38,mix(.84,.72,k),0],30,2.4)}
     else{const k=ss(TT.op+.3,LANG+.6,d);z([X-.10+.05*sin(d*.25)*k,mix(.95,1.22,k),ver*mix(.74,smal?.52:.68,k)],[X-.06,mix(.85,smal?1.16:1.05,k),0],30,2.6)}
     if(fase==='solo'&&tel>=LANG)uitslag()}}
-function naarSolo(){fase='solo';t0=klokT;vlag={};zaal.visible=false;solozaal.visible=true;if(!ster||(mod.fijn&&!ster.fijn)){if(ster){S.remove(ster.o);S.remove(ster.sp)}ster=new Figuur(mod.fijn||mod.billie,stofje(true));ster.fijn=!!mod.fijn;ster.mat.userData.u.uRand.value.set(.10,.11,.16);
+// Eigen klok voor de solo, bijgestuurd door de muziek. Valt het geluid stil (iPhone onderbreekt het soms), dan danst hij gewoon door.
+let sTel=0,sGeluid=0,sNu=0;function soloTel(){if(test==='stil')return (klokT-t0)/G.TEL;const nu=performance.now();sTel+=min(.25,(nu-sNu)/1000)/G.TEL;sNu=nu;const g=G.tel();if(g>sGeluid){const v=g-sTel;if(v>.5)sTel=g;else if(v>-.5)sTel+=v*.12}sGeluid=g;return sTel}
+let vangnet;function naarSolo(){sTel=sGeluid=0;sNu=performance.now();clearTimeout(vangnet);vangnet=setTimeout(()=>{if(fase==='solo')uitslag()},(LANG*G.TEL+4)*1000);fase='solo';t0=klokT;vlag={};zaal.visible=false;solozaal.visible=true;if(!ster||(mod.fijn&&!ster.fijn)){if(ster){S.remove(ster.o);S.remove(ster.sp)}ster=new Figuur(mod.fijn||mod.billie,stofje(true));ster.fijn=!!mod.fijn;ster.mat.userData.u.uRand.value.set(.10,.11,.16);
   // spiegeling in de gelakte vloer: zelfde lijf, op zijn kop
   const m=new T.SkinnedMesh(mod.billie.g,stofje());m.bindMode='detached';m.bind(ster.mesh.skeleton,new T.Matrix4());m.frustumCulled=false;ster.sp=new T.Group();ster.sp.scale.y=-1;ster.sp.add(m);dans=new Solo(ster,bh)}S.add(ster.o,ster.sp);dans.opnieuw();if(slecht&&slecht.st==='kwaad')slecht.klaar();
   S.background.set(0x050308);S.fog.color.set(0x050308);S.fog.near=9;S.fog.far=22;key.position.set(2.5,4,9);key.target.position.set(0,.9,0);key.angle=.3;key.shadow.camera.near=3;key.shadow.camera.far=16;volg.position.set(-1.6,7.5,6);volg.angle=.142;volg.castShadow=true;volg.shadow.mapSize.set(2048,2048);volg.shadow.radius=3;volg.shadow.bias=-.0004;volg.shadow.normalBias=.012;volg.shadow.camera.near=3;volg.shadow.camera.far=14;hemel.color.set(0x8a7cc0);tegenA.color.set(0x8fa6ff);tegenB.color.set(0xffa894);G.muziek('solo',1)}
@@ -131,9 +133,11 @@ function beeldje(dt,stil){klokT+=dt;const t=klokT;const tel=fase==='spel'?(G.tel
   if(fase==='fout'||solo)eindFase(t-t0,dt);if(!solo)lampjes(t);
   {const k=1-Math.exp(-dt*traag);kijk.p.lerp(wil.p,k);kijk.n.lerp(wil.n,k);cam.fov+=(wil.fov-cam.fov)*k;schud*=Math.exp(-dt*5);cam.position.copy(kijk.p);if(fase==='start')cam.position.x+=.25*sin(t*.4);cam.position.x+=schud*.12*sin(t*70);cam.position.y+=schud*.12*sin(t*83);cam.lookAt(kijk.n);cam.updateProjectionMatrix()}
   if(!stil)r.render(S,cam)}
-let vorig=0;function lus(n){const dt=min(.05,(n-vorig)/1000||.016);vorig=n;beeldje(dt);
+let vorig=0,fouten=0;function lus(n){requestAnimationFrame(lus);const dt=min(.05,(n-vorig)/1000||.016);vorig=n;const zwaar=fase==='solo'||fase==='uit';
+  try{beeldje(dt)}catch(e){if(!fouten++)console.error(e);if(fase==='solo')uitslag()} // een fout in een beeld mag het spel nooit stilzetten
   // traag toestel: iets minder pixels
-  if(document.visibilityState==='visible'){dtGem=mix(dtGem,dt,.03);if(++telDt>90&&dtGem>.027&&schaal>.55){schaal*=.82;telDt=0;dtGem=.018;maat()}}requestAnimationFrame(lus)}
+  if(document.visibilityState==='visible'){dtGem=mix(dtGem,dt,zwaar?.1:.03);if(++telDt>(zwaar?20:90)&&dtGem>.027&&schaal>.55){schaal*=.82;telDt=0;dtGem=.018;maat()}}}
+$('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(fase==='solo'||fase==='fout')uitslag()});
 if(location.pathname.endsWith('/billie/')&&location.protocol.startsWith('http')&&!/claude/.test(location.hostname))$('terug').hidden=false;
 $('go').onclick=()=>{ls('billie_n',aantal);begin()};$('weer').onclick=()=>{G.tikje();opnieuw()};
 const knop=()=>document.querySelectorAll('.keus button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===aantal));document.querySelectorAll('.keus button').forEach(b=>b.onclick=()=>{G.wek();G.tikje();aantal=+b.dataset.n;knop();if(fase==='start'){opstellen();cameraNu()}});knop();
