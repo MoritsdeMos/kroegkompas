@@ -73,7 +73,7 @@ export function stofje(fijn=false){const m=new T.MeshStandardMaterial({roughness
     .replace('#include <normal_fragment_maps>',`
       
 #ifdef FIJN
-      {float h0=hoog(vR,srt),px1=clamp(1.6-px*3.,0.,1.);vec3 dx=dFdx(vR),dy=dFdy(vR),sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=(hoog(vR+dx,srt)-h0)*.01,hy=(hoog(vR+dy,srt)-h0)*.01;
+      float px1=clamp(1.6-px*3.,0.,1.);if(px1>0.&&srt!=2&&srt!=3&&srt<5){float h0=hoog(vR,srt);vec3 dx=dFdx(vR),dy=dFdy(vR),sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=(hoog(vR+dx,srt)-h0)*.01,hy=(hoog(vR+dy,srt)-h0)*.01;
         vec3 r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);vec3 gr=sign(det)*(hx*r1+hy*r2);normal=normalize(abs(det)*normal-gr*px1);
         if(srt==4||srt==0)diffuseColor.rgb*=clamp(.86+1.1*h0,.45,1.15);}
 #endif

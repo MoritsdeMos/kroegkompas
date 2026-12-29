@@ -45,8 +45,11 @@ export class Solo{
   opnieuw(){this.t=0;const d=doel(0);this.y=new Float32Array(d.u);this.dy=new Float32Array(PN);this.vt=[0,1].map(i=>this.plek(d,i));this.gx=0;this.gz=0;this.vx=0;this.x0=d.x;this.g=new Float32Array(4);this.oog=[0,0];this.pakR=0;this.bh.weg();this.gegooid=false;this.f.pak={L:null,R:null};this.hand=new V()}
   plek(d,i){const u=d.u,q=34+i*5,c=cos(d.ry),s=sin(d.ry);return {X:d.x*100+u[q]*c+u[q+2]*s,Z:-u[q]*s+u[q+2]*c,Y:d.ry+u[q+3],k:1,l:0,p:0}}
   // tel: plek in de muziek; cam: waar het publiek zit
-  stap(tel,cam){let r=(tel-this.t)*TEL;if(r<=0){this.een(1e-4,cam);return}const n=min(400,Math.ceil(r/.02));r/=n;for(let i=0;i<n;i++){this.t+=r/TEL;this.een(r,cam,i===n-1)}this.t=tel}
-  een(dt,cam,laatst=true){const t=this.t,d=doel(t),u=d.u,f=this.f,bh=this.bh;
+  stap(tel,cam){let r=(tel-this.t)*TEL;if(r<=0){this.een(1e-4,cam);return}
+    // grote achterstand (haperend toestel) niet stap voor stap inhalen: dan kost inhalen meer tijd dan er verstrijkt en loopt alles vast
+    const heel=r;if(r>.24){this.t=tel-.24/TEL;this.x0=doel(this.t).x;r=.24}const n=Math.ceil(r/.02);r/=n;for(let i=0;i<n;i++){this.t+=r/TEL;this.een(r,cam)}this.t=tel;
+    const bh=this.bh;if(bh.fase!=='uit'){const f=this.f;f.b.idxcR.getWorldPosition(this.hand).lerp(f.b.thubR.getWorldPosition(new V()),.45);if(tel>=T.pak&&!bh.vast)bh.pak(bh.band[0]);bh.stap(heel,this.hand)}}
+  een(dt,cam){const t=this.t,d=doel(t),u=d.u,f=this.f,bh=this.bh;
     // ---- voeten ----
     const vx=(d.x-this.x0)/dt;this.x0=d.x;const ax=(vx-this.vx)/dt;this.vx=mix(this.vx,vx,min(1,dt*30));let sx=0,sz=0,sg=0;
     const c=cos(d.ry),s=sin(d.ry);
@@ -78,7 +81,6 @@ export class Solo{
     f.waai(dt);
     // ---- de bh ----
     if(!this.gegooid&&t>=T.worp){this.gegooid=true;bh.gooi(new V(1.5,1.1,5.2),BHPLEK,(T.land-T.worp)*TEL)}
-    if(bh.fase!=='uit'){f.b.idxcR.getWorldPosition(this.hand).lerp(f.b.thubR.getWorldPosition(new V()),.45);if(t>=T.pak&&!bh.vast)bh.pak(bh.band[0]);bh.stap(dt,this.hand)}
     this.x=d.x;this.ry=d.ry}
   fout(d,i){const D=this.plek(d,i),w=this.vt[i];return hypot(D.X+this.vx*14-w.X,D.Z-w.Z)+abs(D.Y-w.Y)*13}
 }
